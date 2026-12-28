@@ -1,0 +1,51 @@
+"""Shared matplotlib style for publication-quality figures.
+
+Call apply() once before building any figure. Use figure_size() for
+consistent sizing and ROLE_STYLE for a consistent color, line style and
+marker per named role, so the same group looks the same across every
+figure and still reads correctly in black and white.
+"""
+
+from __future__ import annotations
+
+import matplotlib.pyplot as plt
+
+ONE_COLUMN_WIDTH_IN = 3.4
+TWO_COLUMN_WIDTH_IN = 7.0
+FONT_SIZE_PT = 9
+DPI = 300
+
+# Okabe-Ito color-blind-safe palette. Each role also gets its own line
+# style and marker, so a role stays distinguishable even without color.
+ROLE_STYLE = {
+    "stayed": {"color": "#0072B2", "linestyle": "-", "marker": "o"},
+    "left_later": {"color": "#D55E00", "linestyle": "--", "marker": "s"},
+    "precision": {"color": "#0072B2", "linestyle": "-", "marker": "o"},
+    "recall": {"color": "#D55E00", "linestyle": "--", "marker": "s"},
+    "base_rate": {"color": "#009E73", "linestyle": ":", "marker": "^"},
+}
+
+
+def apply() -> None:
+    """Set the shared rcParams. Call once before building any figure."""
+    plt.rcParams.update(
+        {
+            "font.family": "serif",
+            "font.size": FONT_SIZE_PT,
+            "figure.dpi": DPI,
+            "savefig.dpi": DPI,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.titlesize": FONT_SIZE_PT,
+            "axes.labelsize": FONT_SIZE_PT,
+            "xtick.labelsize": FONT_SIZE_PT,
+            "ytick.labelsize": FONT_SIZE_PT,
+            "legend.fontsize": FONT_SIZE_PT,
+        }
+    )
+
+
+def figure_size(columns: int = 1, aspect: float = 0.62) -> tuple[float, float]:
+    """Figure size in inches: 1 column (3.4in) or 2 columns (7in) wide."""
+    width = ONE_COLUMN_WIDTH_IN if columns == 1 else TWO_COLUMN_WIDTH_IN
+    return (width, width * aspect)

@@ -54,6 +54,22 @@ https://archive.ics.uci.edu/static/public/349/open+university+learning+analytics
 - Never commit data/ or .venv/.
 - Never invent results. If something was not run, say so.
 
+## Figures
+- Shared style lives in dropout/style.py: serif font, 9 pt, 300 dpi,
+  width 3.4 in (one column) or 7 in (two columns).
+- Color-blind-safe colors, each paired with its own line style or
+  marker, so a figure still reads correctly in black and white.
+- The same group gets the same color/style/marker in every figure it
+  appears in.
+- No title inside a figure. No top or right border.
+- Save each figure as PDF and PNG in reports/figures/, and the numbers
+  behind it as CSV in reports/tables/.
+- reports/README.md lists every figure with a one-sentence factual
+  caption (what, which students, how many). No interpretation there.
+- Before calling a figure done, open the PNG and check: text readable
+  at real print size, nothing overlapping or cut off, lines
+  distinguishable in black and white, units on the axes.
+
 ## Report
 The project is planned in another chat, and prompts are brought here one at
 a time. Do only what the prompt asks. When finished, stop and write the

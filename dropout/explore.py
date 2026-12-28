@@ -14,13 +14,23 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from dropout import style
 from dropout.data import load_daily_clicks, load_students
+from dropout.evaluate import score
+from dropout.rule import flag_idle
 from dropout.snapshot import take_snapshot
 
 DAYS_PER_WEEK = 7
 BEFORE_START_WEEK = 0
 WEEKS = range(1, 21)
-REPORTS_DIR = Path("reports")
+LEAVING_CHART_MAX_WEEK = 40
+
+RULE_WEEKS = (2, 4, 8, 12, 16)
+RULE_MIN_DAYS = 14
+RULE_TARGETS = ("left", "left_within_4_weeks")
+
+FIGURES_DIR = Path("reports/figures")
+TABLES_DIR = Path("reports/tables")
 
 
 def leaving_by_week(students: pd.DataFrame) -> pd.DataFrame:
@@ -82,7 +92,42 @@ def _pct_active(group: pd.DataFrame) -> float:
     return 100 * (group["clicks_last_week"] > 0).mean()
 
 
-LEAVING_CHART_MAX_WEEK = 40
+def rule_precision_recall(
+    students: pd.DataFrame,
+    daily_clicks: pd.DataFrame,
+    weeks=RULE_WEEKS,
+    min_days: int = RULE_MIN_DAYS,
+) -> pd.DataFrame:
+    """Precision, recall and base rate of the idle-days rule, by week
+    and target.
+    """
+    rows = [
+        _rule_score_for_week(students, daily_clicks, week, min_days, target)
+        for week in weeks
+        for target in RULE_TARGETS
+    ]
+    return pd.DataFrame(rows)
+
+
+def _rule_score_for_week(
+    students: pd.DataFrame,
+    daily_clicks: pd.DataFrame,
+    week: int,
+    min_days: int,
+    target: str,
+) -> dict:
+    snapshot = take_snapshot(students, daily_clicks, week)
+    flagged = flag_idle(snapshot, min_days=min_days)
+    result = score(flagged, snapshot[target])
+    return {
+        "week": week,
+        "target": target,
+        "n_students": len(snapshot),
+        "n_flagged": result.n_flagged,
+        "precision": result.precision,
+        "recall": result.recall,
+        "base_rate": result.base_rate,
+    }
 
 
 def plot_leaving_by_week(counts: pd.DataFrame) -> plt.Figure:
@@ -92,9 +137,13 @@ def plot_leaving_by_week(counts: pd.DataFrame) -> plt.Figure:
     handful of far-out weeks do not compress the rest of the chart; a
     note on the chart says how many rows that hides.
     """
-    fig, ax = plt.subplots(figsize=(10, 4.5))
-    ax.bar(counts["week"], counts["count"], width=0.8)
-    ax.set_title("When students left (only students with a known leaving date)")
+    fig, ax = plt.subplots(figsize=style.figure_size(columns=2, aspect=0.4))
+    ax.bar(
+        counts["week"],
+        counts["count"],
+        width=0.8,
+        color=style.ROLE_STYLE["stayed"]["color"],
+    )
     ax.set_xlabel("Course week (0 = before the course started)")
     ax.set_ylabel("Number of students who left")
     ax.set_ylim(bottom=0)
@@ -119,23 +168,53 @@ def _note_hidden_weeks(ax: plt.Axes, hidden: pd.DataFrame) -> None:
         transform=ax.transAxes,
         ha="right",
         va="top",
-        fontsize=9,
+        fontsize=style.FONT_SIZE_PT - 1,
     )
 
 
 def plot_weekly_activity(activity: pd.DataFrame) -> plt.Figure:
-    fig, ax = plt.subplots()
-    ax.plot(activity["week"], activity["pct_active_left_later"], marker="o")
-    ax.plot(activity["week"], activity["pct_active_stayed"], marker="o")
-    ax.set_title("Share of students active in their last visible week")
+    fig, ax = plt.subplots(figsize=style.figure_size(columns=1))
+    _plot_role(ax, activity["week"], activity["pct_active_left_later"], "left_later")
+    _plot_role(ax, activity["week"], activity["pct_active_stayed"], "stayed")
     ax.set_xlabel("Course week")
     ax.set_ylabel("Students active in the last 7 visible days (%)")
     ax.set_ylim(bottom=0)
-    ax.set_xlim(right=activity["week"].max() * 1.15)
-    _label_line_end(ax, activity["week"], activity["pct_active_left_later"], "left later")
-    _label_line_end(ax, activity["week"], activity["pct_active_stayed"], "stayed")
+    ax.set_xlim(right=activity["week"].max() * 1.25)
     fig.tight_layout()
     return fig
+
+
+def plot_rule_precision_recall(table: pd.DataFrame) -> plt.Figure:
+    fig, axes = plt.subplots(1, 2, figsize=style.figure_size(columns=2), sharey=True)
+    max_pct = 100 * table[["precision", "recall", "base_rate"]].to_numpy().max()
+
+    for ax, target in zip(axes, RULE_TARGETS, strict=True):
+        subset = table[table["target"] == target]
+        for role in ("precision", "recall", "base_rate"):
+            _plot_role(ax, subset["week"], subset[role] * 100, role)
+        ax.set_xlabel(f"Course week (target: {target})")
+        ax.set_xlim(right=subset["week"].max() * 1.4)
+
+    # Set once, after both panels are plotted: sharey means both already
+    # use this range, but the limit must reflect the larger of the two
+    # panels' data, not just whichever panel was plotted first.
+    axes[0].set_ylim(0, max_pct * 1.15)
+    axes[0].set_ylabel("Share of students (%)")
+    fig.tight_layout()
+    return fig
+
+
+def _plot_role(ax: plt.Axes, x: pd.Series, y: pd.Series, role: str) -> None:
+    spec = style.ROLE_STYLE[role]
+    ax.plot(
+        x,
+        y,
+        color=spec["color"],
+        linestyle=spec["linestyle"],
+        marker=spec["marker"],
+        markersize=4,
+    )
+    _label_line_end(ax, x, y, role.replace("_", " "))
 
 
 def _label_line_end(ax: plt.Axes, x: pd.Series, y: pd.Series, text: str) -> None:
@@ -145,26 +224,38 @@ def _label_line_end(ax: plt.Axes, x: pd.Series, y: pd.Series, text: str) -> None
         xytext=(6, 0),
         textcoords="offset points",
         va="center",
+        fontsize=style.FONT_SIZE_PT - 1,
     )
 
 
 def main() -> None:
+    style.apply()
+
     data_dir = Path("data")
     students = load_students(data_dir)
     daily_clicks = load_daily_clicks(data_dir)
 
     leaving_counts = leaving_by_week(students)
     activity = weekly_activity(students, daily_clicks, WEEKS)
+    rule_table = rule_precision_recall(students, daily_clicks)
 
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
-    leaving_fig = plot_leaving_by_week(leaving_counts)
-    leaving_fig.savefig(REPORTS_DIR / "leaving_by_week.png")
-    plt.close(leaving_fig)
+    _save_figure(plot_leaving_by_week(leaving_counts), "leaving_by_week")
+    leaving_counts.to_csv(TABLES_DIR / "leaving_by_week.csv", index=False)
 
-    activity_fig = plot_weekly_activity(activity)
-    activity_fig.savefig(REPORTS_DIR / "weekly_activity.png")
-    plt.close(activity_fig)
+    _save_figure(plot_weekly_activity(activity), "weekly_activity")
+    activity.to_csv(TABLES_DIR / "weekly_activity.csv", index=False)
+
+    _save_figure(plot_rule_precision_recall(rule_table), "rule_precision_recall")
+    rule_table.to_csv(TABLES_DIR / "rule_precision_recall.csv", index=False)
+
+
+def _save_figure(fig: plt.Figure, name: str) -> None:
+    fig.savefig(FIGURES_DIR / f"{name}.png", bbox_inches="tight")
+    fig.savefig(FIGURES_DIR / f"{name}.pdf", bbox_inches="tight")
+    plt.close(fig)
 
 
 if __name__ == "__main__":

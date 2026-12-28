@@ -228,5 +228,3 @@
 - Adım 5: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
 
 **Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
-
-**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_

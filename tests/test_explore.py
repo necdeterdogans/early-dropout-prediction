@@ -76,3 +76,42 @@ def test_weekly_activity_tracks_shrinking_left_later_group():
     assert week2["pct_active_stayed"] == 50.0
     assert week2["n_left_later"] == 1
     assert week2["n_stayed"] == 2
+
+
+def test_rule_precision_recall_matches_hand_computed_example():
+    # week=2 -> cutoff=14. days_idle: A=14 (never active), B=0 (active day 13),
+    # C=13 (active day 0), D=14 (never active). min_days=14 flags A and D.
+    students = pd.DataFrame(
+        [
+            _student_row(1, 20.0, "Withdrawn"),  # A: left=True, within_4_weeks=True
+            _student_row(2, float("nan"), "Pass"),  # B: stays
+            _student_row(3, float("nan"), "Fail"),  # C: stays
+            _student_row(4, 50.0, "Withdrawn"),  # D: left=True, within_4_weeks=False
+        ]
+    )
+    daily_clicks = pd.DataFrame(
+        {
+            "code_module": ["AAA", "AAA"],
+            "code_presentation": ["2013J", "2013J"],
+            "id_student": [2, 3],
+            "date": [13, 0],
+            "sum_click": [1, 1],
+        }
+    )
+
+    table = explore.rule_precision_recall(
+        students, daily_clicks, weeks=[2], min_days=14
+    )
+
+    left_row = table[table["target"] == "left"].iloc[0]
+    assert left_row["n_students"] == 4
+    assert left_row["n_flagged"] == 2  # A and D
+    assert left_row["precision"] == 1.0  # both flagged (A, D) did leave
+    assert left_row["recall"] == 1.0  # both leavers (A, D) were flagged
+    assert left_row["base_rate"] == 0.5  # 2 of 4 students left
+
+    within_row = table[table["target"] == "left_within_4_weeks"].iloc[0]
+    assert within_row["n_flagged"] == 2  # A and D
+    assert within_row["precision"] == 0.5  # only A, of the 2 flagged, qualifies
+    assert within_row["recall"] == 1.0  # the only qualifying student (A) was flagged
+    assert within_row["base_rate"] == 0.25  # 1 of 4 students qualifies
