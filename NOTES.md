@@ -162,4 +162,71 @@
 **Sıradaki adım:**
 - Adım 4: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
 
+## Adım 4 — Basit bir kural (2026-12-28)
+
+**Ne yaptık:**
+- `snapshot.py`'ye ikinci bir hedef eklendi: `left_within_4_weeks`
+  (ayrılma tarihi `cutoff + 28`'den önce mi). `left` aynen kaldı. İkisi
+  de hedef, özellik değil. Sınır günü (tam `cutoff+28`) ayrı test
+  edildi: bir gün önce `True`, tam o günde `False`.
+- `dropout/rule.py`: `flag_idle(snapshot, min_days=14)` — `days_idle`
+  değeri `min_days`'e eşit veya büyükse `True`.
+- `dropout/evaluate.py`: `score(flagged, actual)` — flaglenen sayı,
+  precision, recall, base rate döndüren küçük bir `Score` veri sınıfı.
+  Hesaplanamayan değerler (örn. kimse flaglenmemişse precision) `NaN`
+  oluyor, hata vermiyor. Adım 5'te tekrar kullanılacak.
+- Yeni testler: sınır günü, `flag_idle`, `score` için elle hesaplanmış
+  küçük bir örnek.
+
+**Neden:**
+- `Score` bir dataclass olarak tanımlandı ki adım 5 alanlara isimle
+  erişebilsin (`.precision` gibi), tuple/dict sırası ezberlemesin.
+- `base_rate` sadece gerçek hedeften hesaplanıyor, kuraldan bağımsız —
+  "bu sonuç ne kadar yaygın" sorusuna cevap veriyor.
+
+**Ana tablo (min_days=14):**
+
+| hafta | hedef | öğrenci | flaglenen | precision | recall | base_rate |
+|---|---|---|---|---|---|---|
+| 2 | left | 27977 | 2665 | 27.1% | 12.9% | 20.0% |
+| 2 | left_within_4_weeks | 27977 | 2665 | 9.3% | 22.8% | 3.9% |
+| 4 | left | 27442 | 2611 | 22.1% | 11.5% | 18.3% |
+| 4 | left_within_4_weeks | 27442 | 2611 | 6.9% | 17.7% | 3.7% |
+| 8 | left | 26430 | 3958 | 21.8% | 21.5% | 15.2% |
+| 8 | left_within_4_weeks | 26430 | 3958 | 7.3% | 36.0% | 3.0% |
+| 12 | left | 25636 | 7978 | 16.1% | 40.1% | 12.5% |
+| 12 | left_within_4_weeks | 25636 | 7978 | 4.6% | 46.6% | 3.1% |
+| 16 | left | 24846 | 5778 | 14.1% | 33.7% | 9.7% |
+| 16 | left_within_4_weeks | 24846 | 5778 | 4.8% | 42.8% | 2.6% |
+
+**Hafta 12, J/B karşılaştırması (min_days=14):**
+
+| sunum | hedef | öğrenci | flaglenen | precision | recall | base_rate |
+|---|---|---|---|---|---|---|
+| J (Ekim başlangıç) | left | 15795 | 5839 | 15.6% | 47.9% | 12.0% |
+| J (Ekim başlangıç) | left_within_4_weeks | 15795 | 5839 | 4.5% | 53.9% | 3.1% |
+| B (Şubat başlangıç) | left | 9841 | 2139 | 17.7% | 28.8% | 13.4% |
+| B (Şubat başlangıç) | left_within_4_weeks | 9841 | 2139 | 4.9% | 34.7% | 3.0% |
+
+**Sonuç (hafta 2/4/8/12/16, min_days=14):**
+- `left` hedefinde precision %27,1'den %14,1'e düşüyor, recall
+  %12,9'dan %33,7'ye çıkıyor (hafta 12'de recall zirve, %40,1).
+- `left_within_4_weeks` hedefinde precision her zaman düşük (%4,6-9,3)
+  ama recall hafta 12'de %46,6'ya kadar çıkıyor — kural, yakın zamanda
+  ayrılacakların neredeyse yarısını yakalıyor ama çok sayıda yanlış
+  alarm pahasına.
+- Duyarlılık kontrolü (min_days=7 ve 21): hafta 2'de min_days=21 hiç
+  kimseyi flaglemiyor çünkü o haftada `days_idle` en fazla 14 olabiliyor
+  (cutoff=14) — precision doğru şekilde NaN dönüyor, hata değil. 14
+  günlük kural değiştirilmedi, bu sadece bir duyarlılık bakışı.
+- Hafta 12'de J (Ekim) sunumlarında kural öğrencilerin ~%37'sini
+  flagliyor (recall %47,9), B (Şubat) sunumlarında ~%22'sini (recall
+  %28,8) — bu, adım 3'teki J'ye özgü hafta 11-12 aktiflik düşüşüyle
+  tutarlı ama yeni bir neden iddiası değil.
+
+**Sıradaki adım:**
+- Adım 5: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
+
+**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
+
 **Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_

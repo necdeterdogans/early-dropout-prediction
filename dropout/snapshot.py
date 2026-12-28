@@ -11,7 +11,9 @@ from dropout.data import KEY_COLUMNS
 
 DAYS_PER_WEEK = 7
 LAST_WEEK_DAYS = 7
+WITHIN_WEEKS = 4
 FEATURE_COLUMNS = ["clicks_before_start", "clicks", "active_days", "clicks_last_week"]
+TARGET_COLUMNS = ["left", "left_within_4_weeks"]
 
 
 def take_snapshot(
@@ -19,12 +21,20 @@ def take_snapshot(
 ) -> pd.DataFrame:
     """One row per student and course, using only what was visible by the
     end of week `week` (day `week * 7 - 1` and earlier).
+
+    Two target columns are added, "left" and "left_within_4_weeks".
+    Both are answers, not features: never use them to predict each
+    other or themselves.
     """
     cutoff = week * DAYS_PER_WEEK
+    within_cutoff = cutoff + WITHIN_WEEKS * DAYS_PER_WEEK
     included = _select_included(students, cutoff)
 
     snapshot = included.copy()
     snapshot["left"] = snapshot["date_unregistration"].notna()
+    snapshot["left_within_4_weeks"] = snapshot["date_unregistration"].notna() & (
+        snapshot["date_unregistration"] < within_cutoff
+    )
     snapshot = snapshot.drop(columns=["final_result", "date_unregistration"])
 
     features = _click_features(daily_clicks, cutoff)

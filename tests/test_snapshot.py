@@ -141,6 +141,39 @@ def test_clicks_on_or_after_cutoff_do_not_change_the_snapshot():
     pd.testing.assert_frame_equal(before, after)
 
 
+def test_left_within_4_weeks_true_the_day_before_the_boundary():
+    # within_cutoff = CUTOFF + 28 = 42
+    students = pd.DataFrame(
+        [_student_row(date_unregistration=41.0, final_result="Withdrawn")]
+    )
+
+    result = snapshot.take_snapshot(students, _no_clicks(), WEEK)
+
+    assert bool(result.loc[0, "left"]) is True
+    assert bool(result.loc[0, "left_within_4_weeks"]) is True
+
+
+def test_left_within_4_weeks_false_exactly_on_the_boundary():
+    # within_cutoff = CUTOFF + 28 = 42
+    students = pd.DataFrame(
+        [_student_row(date_unregistration=42.0, final_result="Withdrawn")]
+    )
+
+    result = snapshot.take_snapshot(students, _no_clicks(), WEEK)
+
+    assert bool(result.loc[0, "left"]) is True
+    assert bool(result.loc[0, "left_within_4_weeks"]) is False
+
+
+def test_left_within_4_weeks_false_when_student_never_leaves():
+    students = pd.DataFrame([_student_row()])
+
+    result = snapshot.take_snapshot(students, _no_clicks(), WEEK)
+
+    assert bool(result.loc[0, "left"]) is False
+    assert bool(result.loc[0, "left_within_4_weeks"]) is False
+
+
 def test_answer_columns_are_not_in_the_output():
     students = pd.DataFrame([_student_row()])
 
