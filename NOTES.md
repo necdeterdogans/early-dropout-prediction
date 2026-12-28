@@ -141,6 +141,24 @@
 - Veri neden ayrıldıklarını göstermiyor, sadece ne zaman ayrıldıklarını
   ve önceden ne kadar aktif olduklarını gösteriyor.
 
+**Ek bulgular (adım 4 öncesi, 2026-12-28):**
+- `leaving_by_week.png`'deki hafta 64'teki tek satır incelendi: öğrenci
+  FFF/2013J/586851, 444. günde ayrılmış ama bu kursun uzunluğu
+  `courses.csv`'ye göre sadece 268 gün — yani kurs bitiminden 176 gün
+  sonra. Tüm veri setinde kurs bitiminden sonra ayrılan tek öğrenci bu.
+  Hiçbir şey silinmedi, sadece not edildi.
+- Grafik düzeltildi: barlar artık kategorik değil gerçek sayısal hafta
+  pozisyonunda duruyor, x ekseni hafta 40'ta kesiliyor ve grafiğin
+  üzerinde "1 record at week 64 not shown" notu var.
+- `weekly_activity.png`'deki hafta 11-12 düşüşü, sunumun başlangıç
+  ayına göre ayrıştırıldı: Ekim başlangıçlı ("J") sunumlarda keskin bir
+  düşüş var (kalanlar: %68→%52→%45, sonra %62'ye toparlanıyor), Şubat
+  başlangıçlı ("B") sunumlarda bu haftalarda böyle bir düşüş yok, düşüş
+  daha geç ve yumuşak (hafta 14-16). Bu örüntü, Ekim başlangıcında
+  hafta 11-12'nin Aralık ortasına (kış tatiline) denk gelmesiyle
+  tutarlı ama veri setinde tatil takvimi olmadığı için bu bir **kanıt
+  değil, sadece bir gözlem**.
+
 **Sıradaki adım:**
 - Adım 4: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
 

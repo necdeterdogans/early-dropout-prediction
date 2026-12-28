@@ -82,16 +82,45 @@ def _pct_active(group: pd.DataFrame) -> float:
     return 100 * (group["clicks_last_week"] > 0).mean()
 
 
+LEAVING_CHART_MAX_WEEK = 40
+
+
 def plot_leaving_by_week(counts: pd.DataFrame) -> plt.Figure:
+    """Bars sit at their real week number, so a week with no data in
+    between shows up as empty space rather than being squeezed next to
+    its neighbour. The axis is cut off at LEAVING_CHART_MAX_WEEK so a
+    handful of far-out weeks do not compress the rest of the chart; a
+    note on the chart says how many rows that hides.
+    """
     fig, ax = plt.subplots(figsize=(10, 4.5))
-    ax.bar(counts["label"], counts["count"])
+    ax.bar(counts["week"], counts["count"], width=0.8)
     ax.set_title("When students left (only students with a known leaving date)")
-    ax.set_xlabel("Course week (or before the course started)")
+    ax.set_xlabel("Course week (0 = before the course started)")
     ax.set_ylabel("Number of students who left")
     ax.set_ylim(bottom=0)
-    ax.tick_params(axis="x", rotation=90, labelsize=8)
+    ax.set_xlim(right=LEAVING_CHART_MAX_WEEK)
+
+    hidden = counts[counts["week"] > LEAVING_CHART_MAX_WEEK]
+    if len(hidden) > 0:
+        _note_hidden_weeks(ax, hidden)
+
     fig.tight_layout()
     return fig
+
+
+def _note_hidden_weeks(ax: plt.Axes, hidden: pd.DataFrame) -> None:
+    n_hidden = int(hidden["count"].sum())
+    record_word = "record" if n_hidden == 1 else "records"
+    weeks_text = ", ".join(str(week) for week in sorted(hidden["week"].unique()))
+    ax.text(
+        0.98,
+        0.95,
+        f"{n_hidden} {record_word} at week {weeks_text} not shown",
+        transform=ax.transAxes,
+        ha="right",
+        va="top",
+        fontsize=9,
+    )
 
 
 def plot_weekly_activity(activity: pd.DataFrame) -> plt.Figure:
