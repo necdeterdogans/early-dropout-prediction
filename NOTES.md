@@ -92,3 +92,52 @@
   prompt bekleniyor).
 
 **Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
+
+## Adım 3 — Ne zaman ayrılıyorlar, ne zaman farklı davranmaya başlıyorlar? (2026-12-28)
+
+**Ne yaptık:**
+- `dropout/explore.py`: iki saf hesaplama fonksiyonu
+  (`leaving_by_week`, `weekly_activity`) ve iki çizim fonksiyonu
+  (`plot_leaving_by_week`, `plot_weekly_activity`); dosya okuma/yazma
+  sadece `main()`'de.
+  - `leaving_by_week(students)`: sadece ayrılma tarihi bilinen
+    öğrencileri sayıyor, ders başlamadan önce ayrılanları tek "before
+    start" grubunda topluyor, geri kalanını 7 günlük haftalara
+    bölüyor.
+  - `weekly_activity(students, daily_clicks, weeks)`: her hafta için
+    `take_snapshot` çağırıp, "ileride ayrılacak" ve "kalacak"
+    gruplarının son görünür haftada aktif olma yüzdesini ve grup
+    büyüklüğünü döndürüyor.
+- `tests/test_explore.py`: küçük uydurma tablolarla her iki fonksiyon
+  test edildi.
+- `reports/leaving_by_week.png` ve `reports/weekly_activity.png`
+  grafikleri üretildi ve commit'e eklenecek (`reports/` gitignore'da
+  değil).
+
+**Neden:**
+- Çizgiler ayrı etiket kutusu (legend) yerine çizginin ucunda doğrudan
+  etiketlendi; okuyucunun etiket kutusu ile çizgiler arasında gidip
+  gelmesi gerekmiyor. Bu projede birden fazla seri içeren ilk grafik
+  olduğu için bu seçim ilk kez burada ortaya çıktı.
+- `leaving_by_week` grafiğinde x ekseni etiketleri 90 derece döndürüldü
+  çünkü gerçek veride 37 farklı hafta kovası var ve yatay etiketler
+  okunamaz hale geliyordu.
+
+**Sonuç:**
+- 10.072 ayrılma tarihi bilinen öğrencinin %26,6'sı ders başlamadan
+  önce ayrılmış; hafta 2 sonunda kümülatif %44,3'ü, hafta 4'te %50,0'ı,
+  hafta 8'de %60,2'si ayrılmış durumda.
+- "Kalacak" ve "ileride ayrılacak" gruplarının son haftadaki aktiflik
+  farkı hafta 2'de 6,5 puan, hafta 4'te 5,4 puan, hafta 8'de 10,0 puan,
+  hafta 16'da 15,8 puan — fark zamanla büyüyor.
+- "İleride ayrılacak" grubunun büyüklüğü her hafta küçülüyor (6.654 →
+  1.772), çünkü zaten ayrılmış öğrenciler o haftanın snapshot'ından
+  tamamen çıkarılıyor; bu, öğrencilerin ayrılma olasılığının azaldığı
+  anlamına gelmiyor.
+- Veri neden ayrıldıklarını göstermiyor, sadece ne zaman ayrıldıklarını
+  ve önceden ne kadar aktif olduklarını gösteriyor.
+
+**Sıradaki adım:**
+- Adım 4: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
+
+**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
