@@ -228,3 +228,53 @@
 - Adım 5: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
 
 **Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
+
+## Adım 4.5 — Çalışma tasarımı: inceleme ve onay (2026-12-29)
+
+**Ne yaptık:**
+- Model kodu yazmadan, `study-design` branch'inde akademik seviyede bir
+  çalışma tasarımı hazırlandı: `docs/PROTOCOL.md` (ana soru, 3 RQ, hedef
+  sonuç önceden sabitlendi, train/validation/test ayrımı ve refit
+  mantığı, özellik listesi, metrikler ve beraberlik kuralı, bootstrap
+  belirsizlik, gruplar, sınırlamalar), `docs/DESIGN_NUMBERS.md` (tüm
+  destekleyici sayılar), `docs/TRIPOD_AI.md` (TRIPOD+AI kontrol listesi),
+  `dropout/splits.py` ve `dropout/flow.py` (hafta 4 katılımcı akışı,
+  train/model-seçimi/test dallarıyla).
+- Kullanıcı tasarımı inceledi ve küçük düzeltmeler istedi: akış
+  grafiğinin düzeni (kutular arası net boşluk, oklar kutu sınırlarına
+  dokunmuyor, dallar üstündeki boş alan azaltıldı); `DESIGN_NUMBERS.md`
+  içindeki hatalı bir cümle (12 gruptan 4'ünün `left_within_4_weeks`
+  için 100'ün üzerinde ayrılan sayısı olduğu, 8'inin altında kaldığı,
+  önceki yanlış "hepsi 100'ün altında" ifadesinin düzeltilmesi);
+  protokolde "modüle yeni" yerine "veri setinde daha önce görülmemiş"
+  ifadesi; model seçiminin `left_within_4_weeks`/hafta 4'te 2014B'de
+  PR-AUC ile yapılacağı ve bunun nedeni (recall@10 validation'da sadece
+  227 ayrılanla seçim için çok gürültülü); durumun "Approved 2026-12-29"
+  olarak işaretlenmesi.
+- Tüm düzeltmeler uygulandı, `study-design` branch'ine commit'lendi,
+  push edildi, sonra `main`'e merge edilip push edildi.
+
+**Neden:**
+- Tasarım dokümanları ayrı bir branch'te tutuldu ki `main` her zaman
+  çalışan/temiz kalsın ve inceleme/onay süreci kod review'u gibi
+  işleyebilsin.
+- Birincil sonucun (hafta 4, `left_within_4_weeks`, top %10 recall,
+  model−kural farkı, test setinde, %95 güven aralığı) önceden
+  sabitlenmesi, sonradan "işe yarayan" bir metrik seçip onu öne çıkarma
+  riskini (p-hacking benzeri) baştan engellemek için.
+
+**Sonuç:**
+- `CCC` modülü eğitimde hiç yok ama validation'da 1.372, test'te 1.600
+  kayıt var — durduran bir sorun değil, refit adımıyla kısmen
+  hafifletiliyor ve her yerde açıkça not ediliyor.
+- Grup bazlı karşılaştırma (`RQ3`) `left_within_4_weeks` yerine `left`
+  hedefini kullanıyor çünkü ilk hedefte 12 gruptan sadece 4'ü 100
+  ayrılan eşiğini geçiyor.
+- Tasarım onaylandı (2026-12-29), henüz hiçbir model eğitilmeden; dış
+  geri bildirim bekleniyor.
+
+**Sıradaki adım:**
+- Adım 5: model kodu (henüz planlanmadı, kullanıcıdan prompt
+  bekleniyor).
+
+**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_

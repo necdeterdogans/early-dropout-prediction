@@ -80,19 +80,26 @@ def split_enrolments_at_week(students: pd.DataFrame, week: int) -> dict[str, int
     return counts
 
 
+FUNNEL_TOP = 0.97
+SLOT_HEIGHT = 0.11
+BOX_FILL = 0.55  # box height as a fraction of its vertical slot, so a
+# clear gap separates one box from the next
+ARROW_GAP = 0.07  # vertical travel reserved for the diverging arrows
+BRANCH_HEIGHT = 0.14
+BRANCH_WIDTH = 0.28
+BRANCH_XS = (0.18, 0.5, 0.82)
+
+
 def plot_participant_flow(
     flow: pd.DataFrame, week: int, split_counts: dict[str, int]
 ) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=style.figure_size(columns=2, aspect=1.0))
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
+    fig, ax = plt.subplots(figsize=style.figure_size(columns=2, aspect=0.8))
     ax.axis("off")
 
     n = len(flow)
     box_width = 0.46
-    funnel_top, funnel_bottom = 0.98, 0.40
-    box_height = (funnel_top - funnel_bottom) / n
-    centers_y = [funnel_top - (i + 0.5) * box_height for i in range(n)]
+    box_height = SLOT_HEIGHT * BOX_FILL
+    centers_y = [FUNNEL_TOP - (i + 0.5) * SLOT_HEIGHT for i in range(n)]
 
     for i, row in enumerate(flow.itertuples()):
         y = centers_y[i]
@@ -102,11 +109,11 @@ def plot_participant_flow(
             label = f"Included in week {week} snapshot"
         else:
             label = "Remaining"
-        _draw_box(ax, 0.5, y, box_width, box_height * 0.8, f"{label}\nn = {row.remaining:,}")
+        _draw_box(ax, 0.5, y, box_width, box_height, f"{label}\nn = {row.remaining:,}")
 
         if i > 0:
             y_prev = centers_y[i - 1]
-            _draw_arrow(ax, 0.5, y_prev - box_height * 0.4, 0.5, y + box_height * 0.4)
+            _draw_arrow(ax, 0.5, y_prev - box_height / 2, 0.5, y + box_height / 2)
             reason = f"Excluded: {row.stage.lower()} (n = {row.excluded_here:,})"
             ax.text(
                 0.5 + box_width / 2 + 0.03,
@@ -117,16 +124,16 @@ def plot_participant_flow(
                 fontsize=style.FONT_SIZE_PT - 1,
             )
 
-    last_y = centers_y[-1] - box_height * 0.4
-    branch_y = 0.12
-    branch_height = box_height * 0.8
-    branch_width = 0.28
-    branch_xs = (0.18, 0.5, 0.82)
+    last_bottom = centers_y[-1] - box_height / 2
+    branch_y = last_bottom - ARROW_GAP - BRANCH_HEIGHT / 2
 
-    for x, split_name in zip(branch_xs, BRANCH_ORDER, strict=True):
-        _draw_arrow(ax, 0.5, last_y, x, branch_y + branch_height / 2)
+    for x, split_name in zip(BRANCH_XS, BRANCH_ORDER, strict=True):
+        _draw_arrow(ax, 0.5, last_bottom, x, branch_y + BRANCH_HEIGHT / 2)
         text = f"{BRANCH_LABELS[split_name]}\nn = {split_counts[split_name]:,}"
-        _draw_box(ax, x, branch_y, branch_width, branch_height, text)
+        _draw_box(ax, x, branch_y, BRANCH_WIDTH, BRANCH_HEIGHT, text)
+
+    ax.set_xlim(0, 1)
+    ax.set_ylim(branch_y - BRANCH_HEIGHT / 2 - 0.03, FUNNEL_TOP + SLOT_HEIGHT / 2 + 0.02)
 
     return fig
 

@@ -87,11 +87,12 @@ week 4: n = 7,760; `left` = 1,313; `left_within_4_weeks` = 249.
 | imd_band: 80-100% | 1,299 | 196 | 38 |
 | imd_band: Missing | 304 | 41 | 4 |
 
-**Why RQ3 uses `left`, not `left_within_4_weeks`, for groups:** every
-single group's `left_within_4_weeks` count is below 100 (range 4-179,
-and 10 of 12 groups are below 100) — too rare to interpret per group.
-With `left`, only one group falls below the 100-leaver threshold:
-`imd_band: Missing` (41 leavers) — this group must not be interpreted
-in group-level results tables, as noted in `docs/PROTOCOL.md` §8.
-No group has zero leavers; nothing here makes any planned comparison
-impossible.
+**Why RQ3 uses `left`, not `left_within_4_weeks`, for groups:** only 4
+of the 12 groups above have 100 or more `left_within_4_weeks` leavers
+(disability: N, 214; age_band: 0-35, 179; gender: M, 144; gender: F,
+105); the other 8 are below 100 — too rare to interpret per group in
+most cases. With `left`, only one group falls below the 100-leaver
+threshold: `imd_band: Missing` (41 leavers) — this group must not be
+interpreted in group-level results tables, as noted in
+`docs/PROTOCOL.md` §8. No group has zero leavers; nothing here makes
+any planned comparison impossible.

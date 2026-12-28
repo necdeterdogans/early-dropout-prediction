@@ -1,6 +1,7 @@
 # Study protocol
 
-**Status: Draft.** Not yet approved; see §13.
+**Status: Approved 2026-12-29**, before any model was fit. External
+feedback pending. See §13.
 
 ## 1. Question and research questions
 
@@ -64,6 +65,14 @@ Main target `left_within_4_weeks`; secondary `left`. Weeks 2, 4, 8, 12
 14-day rule (built); logistic regression; gradient boosting. No
 model-fitting code exists yet.
 
+**Choosing the model:** the model type and its settings are chosen by
+**PR-AUC on 2014B, for `left_within_4_weeks` at week 4** — not by
+recall@10%, which is too noisy to choose by with only 227 leavers in
+validation at that target and week (`docs/DESIGN_NUMBERS.md`). The
+same model type and settings, once chosen, are used for **all** weeks
+(2, 4, 8, 12) — a separate model is fit per week (§5), but all four
+share the one configuration chosen this way.
+
 ## 5. Features
 
 `clicks_before_start`, `clicks`, `active_days`, `clicks_last_week`,
@@ -125,8 +134,9 @@ comparison.
 
 ## 12. Limitations
 
-- **Repeated-student removal** restricts the test set to students new
-  to a module. *Planned:* a sensitivity run that keeps them.
+- **Repeated-student removal** restricts the test set to students not
+  seen earlier anywhere in the dataset. *Planned:* a sensitivity run
+  that keeps them.
 - **Unknown-leaving-date exclusion uses `final_result`**, not knowable
   at prediction time; used only to drop 93 unusable enrolments
   (whole dataset) from any snapshot, never as a feature — but the
@@ -135,8 +145,9 @@ comparison.
 
 ## 13. Changes
 
-Draft — no changes yet. Logged here, dated and explained, once the
-design is approved.
+- **Approved 2026-12-29**, before any model was fit. External feedback
+  pending. Further changes from here are logged below, dated and
+  explained.
 
 ## Related files
 
