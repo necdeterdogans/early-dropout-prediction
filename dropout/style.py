@@ -14,14 +14,17 @@ ONE_COLUMN_WIDTH_IN = 3.4
 TWO_COLUMN_WIDTH_IN = 7.0
 FONT_SIZE_PT = 9
 DPI = 300
+PDF_FONT_TYPE = 42  # embed real outlines, not Type 3 bitmap fonts
 
-# Okabe-Ito color-blind-safe palette. Each role also gets its own line
-# style and marker, so a role stays distinguishable even without color.
+# Okabe-Ito color-blind-safe palette. Every role has its own color, line
+# style and marker, so a role stays distinguishable from every other
+# role even in black and white, and even across roles that never share
+# a figure.
 ROLE_STYLE = {
     "stayed": {"color": "#0072B2", "linestyle": "-", "marker": "o"},
     "left_later": {"color": "#D55E00", "linestyle": "--", "marker": "s"},
-    "precision": {"color": "#0072B2", "linestyle": "-", "marker": "o"},
-    "recall": {"color": "#D55E00", "linestyle": "--", "marker": "s"},
+    "precision": {"color": "#56B4E9", "linestyle": "-", "marker": "o"},
+    "recall": {"color": "#CC79A7", "linestyle": "--", "marker": "s"},
     "base_rate": {"color": "#009E73", "linestyle": ":", "marker": "^"},
 }
 
@@ -31,9 +34,13 @@ def apply() -> None:
     plt.rcParams.update(
         {
             "font.family": "serif",
+            "font.serif": ["STIXGeneral"],
             "font.size": FONT_SIZE_PT,
             "figure.dpi": DPI,
             "savefig.dpi": DPI,
+            "pdf.fonttype": PDF_FONT_TYPE,
+            "ps.fonttype": PDF_FONT_TYPE,
+            "figure.constrained_layout.use": True,
             "axes.spines.top": False,
             "axes.spines.right": False,
             "axes.titlesize": FONT_SIZE_PT,

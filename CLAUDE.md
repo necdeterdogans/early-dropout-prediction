@@ -55,13 +55,21 @@ https://archive.ics.uci.edu/static/public/349/open+university+learning+analytics
 - Never invent results. If something was not run, say so.
 
 ## Figures
-- Shared style lives in dropout/style.py: serif font, 9 pt, 300 dpi,
-  width 3.4 in (one column) or 7 in (two columns).
+- Shared style lives in dropout/style.py: serif font (STIXGeneral),
+  9 pt, 300 dpi, width 3.4 in (one column) or 7 in (two columns).
+- pdf.fonttype and ps.fonttype are set to 42, so exported PDFs embed
+  real outlines, not Type 3 bitmap fonts.
+- Figures use constrained layout and are saved without
+  bbox_inches="tight", so the saved file is exactly 3.4 or 7.0 inches
+  wide. Nothing may be cut off regardless.
 - Color-blind-safe colors, each paired with its own line style or
-  marker, so a figure still reads correctly in black and white.
+  marker, so a figure still reads correctly in black and white. Every
+  role has its own color, even roles that never share a figure.
 - The same group gets the same color/style/marker in every figure it
   appears in.
-- No title inside a figure. No top or right border.
+- No title inside a figure. No top or right border. No code names
+  (raw column or variable names) anywhere in a figure — use plain
+  English words instead.
 - Save each figure as PDF and PNG in reports/figures/, and the numbers
   behind it as CSV in reports/tables/.
 - reports/README.md lists every figure with a one-sentence factual

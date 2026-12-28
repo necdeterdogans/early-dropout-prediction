@@ -23,11 +23,16 @@ from dropout.snapshot import take_snapshot
 DAYS_PER_WEEK = 7
 BEFORE_START_WEEK = 0
 WEEKS = range(1, 21)
-LEAVING_CHART_MAX_WEEK = 40
+LEAVING_CHART_MAX_WEEK = 36
+LEAVING_CHART_TICKS = (0, 5, 10, 15, 20, 25, 30, 35)
 
 RULE_WEEKS = (2, 4, 8, 12, 16)
 RULE_MIN_DAYS = 14
 RULE_TARGETS = ("left", "left_within_4_weeks")
+RULE_PANEL_LABELS = {
+    "left": "(a) Left at any later time",
+    "left_within_4_weeks": "(b) Left within 4 weeks",
+}
 
 FIGURES_DIR = Path("reports/figures")
 TABLES_DIR = Path("reports/tables")
@@ -142,18 +147,21 @@ def plot_leaving_by_week(counts: pd.DataFrame) -> plt.Figure:
         counts["week"],
         counts["count"],
         width=0.8,
-        color=style.ROLE_STYLE["stayed"]["color"],
+        color=style.ROLE_STYLE["left_later"]["color"],
     )
-    ax.set_xlabel("Course week (0 = before the course started)")
+    ax.set_xlabel("Course week")
     ax.set_ylabel("Number of students who left")
     ax.set_ylim(bottom=0)
-    ax.set_xlim(right=LEAVING_CHART_MAX_WEEK)
+    ax.set_xlim(-0.4, LEAVING_CHART_MAX_WEEK)
+    ax.set_xticks(LEAVING_CHART_TICKS)
+    ax.set_xticklabels(
+        ["Before start" if week == 0 else str(week) for week in LEAVING_CHART_TICKS]
+    )
 
     hidden = counts[counts["week"] > LEAVING_CHART_MAX_WEEK]
     if len(hidden) > 0:
         _note_hidden_weeks(ax, hidden)
 
-    fig.tight_layout()
     return fig
 
 
@@ -177,10 +185,10 @@ def plot_weekly_activity(activity: pd.DataFrame) -> plt.Figure:
     _plot_role(ax, activity["week"], activity["pct_active_left_later"], "left_later")
     _plot_role(ax, activity["week"], activity["pct_active_stayed"], "stayed")
     ax.set_xlabel("Course week")
-    ax.set_ylabel("Students active in the last 7 visible days (%)")
+    ax.set_ylabel("Active in the past 7 days (%)")
     ax.set_ylim(bottom=0)
-    ax.set_xlim(right=activity["week"].max() * 1.25)
-    fig.tight_layout()
+    ax.set_xlim(1, 20)
+    ax.set_xticks([1, 5, 10, 15, 20])
     return fig
 
 
@@ -192,16 +200,32 @@ def plot_rule_precision_recall(table: pd.DataFrame) -> plt.Figure:
         subset = table[table["target"] == target]
         for role in ("precision", "recall", "base_rate"):
             _plot_role(ax, subset["week"], subset[role] * 100, role)
-        ax.set_xlabel(f"Course week (target: {target})")
+        ax.set_xlabel("Course week")
+        ax.set_xticks(list(RULE_WEEKS))
         ax.set_xlim(right=subset["week"].max() * 1.4)
+        _panel_label(ax, RULE_PANEL_LABELS[target])
 
     # Set once, after both panels are plotted: sharey means both already
     # use this range, but the limit must reflect the larger of the two
     # panels' data, not just whichever panel was plotted first.
     axes[0].set_ylim(0, max_pct * 1.15)
-    axes[0].set_ylabel("Share of students (%)")
-    fig.tight_layout()
+    axes[0].set_ylabel("Percentage (%)")
     return fig
+
+
+def _panel_label(ax: plt.Axes, text: str) -> None:
+    """A panel label, not a plot title: placed above the axes, used to
+    tell two side-by-side panels apart, not to describe the figure.
+    """
+    ax.text(
+        0.0,
+        1.02,
+        text,
+        transform=ax.transAxes,
+        ha="left",
+        va="bottom",
+        fontsize=style.FONT_SIZE_PT,
+    )
 
 
 def _plot_role(ax: plt.Axes, x: pd.Series, y: pd.Series, role: str) -> None:
@@ -225,6 +249,7 @@ def _label_line_end(ax: plt.Axes, x: pd.Series, y: pd.Series, text: str) -> None
         textcoords="offset points",
         va="center",
         fontsize=style.FONT_SIZE_PT - 1,
+        annotation_clip=False,
     )
 
 
@@ -253,8 +278,8 @@ def main() -> None:
 
 
 def _save_figure(fig: plt.Figure, name: str) -> None:
-    fig.savefig(FIGURES_DIR / f"{name}.png", bbox_inches="tight")
-    fig.savefig(FIGURES_DIR / f"{name}.pdf", bbox_inches="tight")
+    fig.savefig(FIGURES_DIR / f"{name}.png")
+    fig.savefig(FIGURES_DIR / f"{name}.pdf")
     plt.close(fig)
 
 
