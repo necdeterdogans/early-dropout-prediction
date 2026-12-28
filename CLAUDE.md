@@ -24,7 +24,7 @@ https://archive.ics.uci.edu/static/public/349/open+university+learning+analytics
   rejected.
 - After each big step, add a short entry to NOTES.md in Turkish: date, what
   we did, why, the result, next step. Ask the user what they learned and
-  write their answer in their own words.
+  write their answer in their own words, in both Turkish and English.
 - After each big step, suggest a git commit message. Do not commit or push
   without asking first.
 

@@ -91,7 +91,11 @@
 - Adım 3: keşifsel analiz / ilk model (henüz planlanmadı, kullanıcıdan
   prompt bekleniyor).
 
-**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
+**Öğrendiklerim:**
+
+**TR:** Makine öğrenmesinin sonucu önceden görüp ona göre öğrenmesini istemiyoruz. 4. haftada tahmin yaparken 10. haftanın verisi henüz yok, onu kullanırsak sonuç iyi görünür ama gerçekte işe yaramaz. Buna veri sızıntısı deniyor.
+
+**EN:** We don't want the machine learning model to see the outcome in advance and learn from it. When we predict in week 4, the data from week 10 doesn't exist yet. If we use it, the results look good but don't work in real life. This is called data leakage.
 
 ## Adım 3 — Ne zaman ayrılıyorlar, ne zaman farklı davranmaya başlıyorlar? (2026-12-28)
 
