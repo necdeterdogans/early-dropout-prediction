@@ -17,3 +17,8 @@ style defined in `dropout/style.py`.
    14-day-idle rule at snapshot weeks 2, 4, 8, 12 and 16, shown
    separately for the two targets (`left`, `left_within_4_weeks`),
    with 24,846 to 27,977 students included depending on the week.
+4. **participant_flow_week4** — Of the 32,593 OULAD enrolments, how
+   many are excluded at week 4 and why (seen in an earlier split, not
+   registered yet, unknown leaving date, already gone), down to the
+   25,312 included in that week's snapshot, split into the training
+   (11,808), model-choice (5,744) and test (7,760) sets.

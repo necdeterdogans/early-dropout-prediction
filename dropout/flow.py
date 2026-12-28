@@ -88,6 +88,10 @@ ARROW_GAP = 0.07  # vertical travel reserved for the diverging arrows
 BRANCH_HEIGHT = 0.14
 BRANCH_WIDTH = 0.28
 BRANCH_XS = (0.18, 0.5, 0.82)
+BOX_PAD = 0.01  # must match the boxstyle "pad" in _draw_box: the
+# rounded box is actually drawn this much bigger than its nominal
+# width/height, so arrows need the same pad added to land on its real
+# edge instead of just inside it.
 
 
 def plot_participant_flow(
@@ -113,7 +117,8 @@ def plot_participant_flow(
 
         if i > 0:
             y_prev = centers_y[i - 1]
-            _draw_arrow(ax, 0.5, y_prev - box_height / 2, 0.5, y + box_height / 2)
+            edge = box_height / 2 + BOX_PAD
+            _draw_arrow(ax, 0.5, y_prev - edge, 0.5, y + edge)
             reason = f"Excluded: {row.stage.lower()} (n = {row.excluded_here:,})"
             ax.text(
                 0.5 + box_width / 2 + 0.03,
@@ -124,11 +129,11 @@ def plot_participant_flow(
                 fontsize=style.FONT_SIZE_PT - 1,
             )
 
-    last_bottom = centers_y[-1] - box_height / 2
+    last_bottom = centers_y[-1] - box_height / 2 - BOX_PAD
     branch_y = last_bottom - ARROW_GAP - BRANCH_HEIGHT / 2
 
     for x, split_name in zip(BRANCH_XS, BRANCH_ORDER, strict=True):
-        _draw_arrow(ax, 0.5, last_bottom, x, branch_y + BRANCH_HEIGHT / 2)
+        _draw_arrow(ax, 0.5, last_bottom, x, branch_y + BRANCH_HEIGHT / 2 + BOX_PAD)
         text = f"{BRANCH_LABELS[split_name]}\nn = {split_counts[split_name]:,}"
         _draw_box(ax, x, branch_y, BRANCH_WIDTH, BRANCH_HEIGHT, text)
 
@@ -146,7 +151,7 @@ def _draw_box(
             (x - width / 2, y - height / 2),
             width,
             height,
-            boxstyle="round,pad=0.01",
+            boxstyle=f"round,pad={BOX_PAD}",
             facecolor="white",
             edgecolor="black",
             clip_on=False,
@@ -160,7 +165,12 @@ def _draw_arrow(ax: plt.Axes, x_from: float, y_from: float, x_to: float, y_to: f
         "",
         xy=(x_to, y_to),
         xytext=(x_from, y_from),
-        arrowprops={"arrowstyle": "-|>", "color": "black"},
+        arrowprops={
+            "arrowstyle": "-|>",
+            "color": "black",
+            "shrinkA": 0,
+            "shrinkB": 0,
+        },
         annotation_clip=False,
     )
 
