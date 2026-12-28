@@ -141,6 +141,27 @@ def test_clicks_on_or_after_cutoff_do_not_change_the_snapshot():
     pd.testing.assert_frame_equal(before, after)
 
 
+def test_exclusion_reasons_prioritizes_not_registered_yet():
+    # Withdrawn with no leaving date AND not yet registered: should be
+    # "not_registered_yet", not "unknown_leaving_date" -- the two
+    # reasons must be mutually exclusive.
+    students = pd.DataFrame(
+        [
+            _student_row(
+                date_registration=20.0,
+                date_unregistration=pd.NA,
+                final_result="Withdrawn",
+            )
+        ]
+    )
+
+    reasons = snapshot.exclusion_reasons(students, CUTOFF)
+
+    assert bool(reasons["not_registered_yet"].iloc[0]) is True
+    assert bool(reasons["unknown_leaving_date"].iloc[0]) is False
+    assert bool(reasons["already_gone"].iloc[0]) is False
+
+
 def test_left_within_4_weeks_true_the_day_before_the_boundary():
     # within_cutoff = CUTOFF + 28 = 42
     students = pd.DataFrame(

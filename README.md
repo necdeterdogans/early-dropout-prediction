@@ -7,6 +7,14 @@ while there is still time to help? Waiting longer usually makes
 predictions more accurate, but it also leaves less time to actually
 help the student. This project looks at that trade-off.
 
+- **RQ1.** How does prediction quality change from week 2 to week 12?
+- **RQ2.** With a fixed contact budget, how much better is a model
+  than the 14-day inactivity rule?
+- **RQ3.** Does the gain hold in a later year and across student
+  groups?
+
+See `docs/PROTOCOL.md` for the full study design.
+
 ## Status
 
 - Data loading and cleaning: done.

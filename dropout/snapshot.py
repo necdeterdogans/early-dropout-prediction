@@ -45,9 +45,11 @@ def take_snapshot(
     return snapshot.reset_index(drop=True)
 
 
-def _select_included(students: pd.DataFrame, cutoff: int) -> pd.DataFrame:
-    """Students registered before the cutoff, not yet gone, and whose
-    leaving date (if any) is known.
+def exclusion_reasons(students: pd.DataFrame, cutoff: int) -> dict[str, pd.Series]:
+    """Three mutually exclusive boolean masks, checked in this priority
+    order, explaining why a student-course row is excluded from a
+    week's snapshot: not registered yet, unknown leaving date, already
+    gone. Any row not matched by one of these is included.
     """
     registered_before_cutoff = students["date_registration"].isna() | (
         students["date_registration"] < cutoff
@@ -59,8 +61,24 @@ def _select_included(students: pd.DataFrame, cutoff: int) -> pd.DataFrame:
         "date_unregistration"
     ].isna()
 
-    mask = registered_before_cutoff & still_present & ~unknown_leaving_date
-    return students[mask]
+    not_registered_yet = ~registered_before_cutoff
+    unknown_date_reason = registered_before_cutoff & unknown_leaving_date
+    already_gone = registered_before_cutoff & ~unknown_leaving_date & ~still_present
+
+    return {
+        "not_registered_yet": not_registered_yet,
+        "unknown_leaving_date": unknown_date_reason,
+        "already_gone": already_gone,
+    }
+
+
+def _select_included(students: pd.DataFrame, cutoff: int) -> pd.DataFrame:
+    """Students registered before the cutoff, not yet gone, and whose
+    leaving date (if any) is known.
+    """
+    reasons = exclusion_reasons(students, cutoff)
+    excluded = reasons["not_registered_yet"] | reasons["unknown_leaving_date"] | reasons["already_gone"]
+    return students[~excluded]
 
 
 def _click_features(daily_clicks: pd.DataFrame, cutoff: int) -> pd.DataFrame:
