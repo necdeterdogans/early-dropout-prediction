@@ -37,6 +37,15 @@ from the training split, while it appears in both validation and test.
 This is a real generalization gap, not an error — see
 `docs/PROTOCOL.md` §3 and `docs/TRIPOD_AI.md` for how it is tracked.
 
+**`CCC` enrolments per split** (final, deduped rows = unique students,
+since `CCC` has one presentation per period):
+
+| Split | `CCC` rows |
+|---|---|
+| Train | 0 |
+| Validation | 1,372 |
+| Test | 1,600 |
+
 ## Students and leavers per set and week
 
 Using `take_snapshot` on each split's own students and VLE rows (no
@@ -56,3 +65,33 @@ split's snapshot uses another split's data):
 | Test | 4 | 7,760 | 1,313 (16.9%) | 249 (3.2%) |
 | Test | 8 | 7,513 | 1,065 (14.2%) | 248 (3.3%) |
 | Test | 12 | 7,265 | 817 (11.2%) | 181 (2.5%) |
+
+## Leavers per group in the test set at week 4, both targets
+
+Counts only — no model or rule results on 2014J appear anywhere in
+this file. Groups are as merged in `docs/PROTOCOL.md` §8. Total test
+week 4: n = 7,760; `left` = 1,313; `left_within_4_weeks` = 249.
+
+| Group | n | left (n) | left_within_4_weeks (n) |
+|---|---|---|---|
+| gender: F | 3,473 | 561 | 105 |
+| gender: M | 4,287 | 752 | 144 |
+| age_band: 0-35 | 5,311 | 906 | 179 |
+| age_band: 35+ | 2,449 | 407 | 70 |
+| disability: N | 7,086 | 1,142 | 214 |
+| disability: Y | 674 | 171 | 35 |
+| imd_band: 0-20% | 1,469 | 274 | 53 |
+| imd_band: 20-40% | 1,641 | 307 | 54 |
+| imd_band: 40-60% | 1,573 | 274 | 58 |
+| imd_band: 60-80% | 1,474 | 221 | 42 |
+| imd_band: 80-100% | 1,299 | 196 | 38 |
+| imd_band: Missing | 304 | 41 | 4 |
+
+**Why RQ3 uses `left`, not `left_within_4_weeks`, for groups:** every
+single group's `left_within_4_weeks` count is below 100 (range 4-179,
+and 10 of 12 groups are below 100) — too rare to interpret per group.
+With `left`, only one group falls below the 100-leaver threshold:
+`imd_band: Missing` (41 leavers) — this group must not be interpreted
+in group-level results tables, as noted in `docs/PROTOCOL.md` §8.
+No group has zero leavers; nothing here makes any planned comparison
+impossible.

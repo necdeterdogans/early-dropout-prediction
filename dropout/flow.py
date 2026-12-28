@@ -27,6 +27,13 @@ EXCLUSION_STEPS = (
     ("Already gone", "already_gone"),
 )
 
+BRANCH_ORDER = ("train", "validation", "test")
+BRANCH_LABELS = {
+    "train": "Training enrolments",
+    "validation": "Model choice enrolments",
+    "test": "Test enrolments",
+}
+
 
 def participant_flow(students: pd.DataFrame, week: int) -> pd.DataFrame:
     """Funnel from all enrolments down to the week's final snapshot:
@@ -56,16 +63,36 @@ def participant_flow(students: pd.DataFrame, week: int) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["stage", "remaining", "excluded_here"])
 
 
-def plot_participant_flow(flow: pd.DataFrame, week: int) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=style.figure_size(columns=2, aspect=0.8))
+def split_enrolments_at_week(students: pd.DataFrame, week: int) -> dict[str, int]:
+    """Final included enrolments in the week's snapshot, one count per
+    split. Sums to the same total as participant_flow's last row.
+    """
+    cutoff = week * DAYS_PER_WEEK
+    counts = {}
+    for name, split_df in split_students(students).items():
+        reasons = exclusion_reasons(split_df, cutoff)
+        excluded = (
+            reasons["not_registered_yet"]
+            | reasons["unknown_leaving_date"]
+            | reasons["already_gone"]
+        )
+        counts[name] = len(split_df) - int(excluded.sum())
+    return counts
+
+
+def plot_participant_flow(
+    flow: pd.DataFrame, week: int, split_counts: dict[str, int]
+) -> plt.Figure:
+    fig, ax = plt.subplots(figsize=style.figure_size(columns=2, aspect=1.0))
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
 
     n = len(flow)
     box_width = 0.46
-    box_height = 0.7 / n
-    centers_y = [1 - (i + 0.5) / n for i in range(n)]
+    funnel_top, funnel_bottom = 0.98, 0.40
+    box_height = (funnel_top - funnel_bottom) / n
+    centers_y = [funnel_top - (i + 0.5) * box_height for i in range(n)]
 
     for i, row in enumerate(flow.itertuples()):
         y = centers_y[i]
@@ -75,11 +102,11 @@ def plot_participant_flow(flow: pd.DataFrame, week: int) -> plt.Figure:
             label = f"Included in week {week} snapshot"
         else:
             label = "Remaining"
-        _draw_box(ax, y, box_width, box_height, f"{label}\nn = {row.remaining:,}")
+        _draw_box(ax, 0.5, y, box_width, box_height * 0.8, f"{label}\nn = {row.remaining:,}")
 
         if i > 0:
             y_prev = centers_y[i - 1]
-            _draw_arrow(ax, y_prev - box_height / 2, y + box_height / 2)
+            _draw_arrow(ax, 0.5, y_prev - box_height * 0.4, 0.5, y + box_height * 0.4)
             reason = f"Excluded: {row.stage.lower()} (n = {row.excluded_here:,})"
             ax.text(
                 0.5 + box_width / 2 + 0.03,
@@ -90,15 +117,26 @@ def plot_participant_flow(flow: pd.DataFrame, week: int) -> plt.Figure:
                 fontsize=style.FONT_SIZE_PT - 1,
             )
 
+    last_y = centers_y[-1] - box_height * 0.4
+    branch_y = 0.12
+    branch_height = box_height * 0.8
+    branch_width = 0.28
+    branch_xs = (0.18, 0.5, 0.82)
+
+    for x, split_name in zip(branch_xs, BRANCH_ORDER, strict=True):
+        _draw_arrow(ax, 0.5, last_y, x, branch_y + branch_height / 2)
+        text = f"{BRANCH_LABELS[split_name]}\nn = {split_counts[split_name]:,}"
+        _draw_box(ax, x, branch_y, branch_width, branch_height, text)
+
     return fig
 
 
 def _draw_box(
-    ax: plt.Axes, y: float, width: float, height: float, text: str
+    ax: plt.Axes, x: float, y: float, width: float, height: float, text: str
 ) -> None:
     ax.add_patch(
         FancyBboxPatch(
-            (0.5 - width / 2, y - height / 2),
+            (x - width / 2, y - height / 2),
             width,
             height,
             boxstyle="round,pad=0.01",
@@ -107,14 +145,14 @@ def _draw_box(
             clip_on=False,
         )
     )
-    ax.text(0.5, y, text, ha="center", va="center", fontsize=style.FONT_SIZE_PT)
+    ax.text(x, y, text, ha="center", va="center", fontsize=style.FONT_SIZE_PT)
 
 
-def _draw_arrow(ax: plt.Axes, y_from: float, y_to: float) -> None:
+def _draw_arrow(ax: plt.Axes, x_from: float, y_from: float, x_to: float, y_to: float) -> None:
     ax.annotate(
         "",
-        xy=(0.5, y_to),
-        xytext=(0.5, y_from),
+        xy=(x_to, y_to),
+        xytext=(x_from, y_from),
         arrowprops={"arrowstyle": "-|>", "color": "black"},
         annotation_clip=False,
     )
@@ -126,11 +164,12 @@ def main() -> None:
     week = 4
     students = load_students(Path("data"))
     flow = participant_flow(students, week)
+    split_counts = split_enrolments_at_week(students, week)
 
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
-    fig = plot_participant_flow(flow, week)
+    fig = plot_participant_flow(flow, week, split_counts)
     fig.savefig(FIGURES_DIR / f"participant_flow_week{week}.png")
     fig.savefig(FIGURES_DIR / f"participant_flow_week{week}.pdf")
     plt.close(fig)

@@ -49,3 +49,22 @@ def test_participant_flow_matches_hand_computed_example():
 
     assert result.loc[result["stage"] == "All enrolments", "remaining"].iloc[0] == 7
     assert result["remaining"].iloc[-1] == 3  # students 1, 2 (train row), 6
+
+
+def test_split_enrolments_at_week_sums_to_the_funnels_final_count():
+    students = pd.DataFrame(
+        [
+            _row(1, "2013J", -10.0, pd.NA, "Pass"),
+            _row(2, "2013J", -10.0, pd.NA, "Pass"),
+            _row(2, "2014B", -10.0, pd.NA, "Pass"),
+            _row(3, "2014B", 20.0, pd.NA, "Pass"),
+            _row(4, "2014B", -10.0, pd.NA, "Withdrawn"),
+            _row(5, "2014J", -10.0, 5.0, "Withdrawn"),
+            _row(6, "2014J", -10.0, pd.NA, "Pass"),
+        ]
+    )
+
+    counts = flow.split_enrolments_at_week(students, WEEK)
+
+    assert counts == {"train": 2, "validation": 0, "test": 1}
+    assert sum(counts.values()) == 3

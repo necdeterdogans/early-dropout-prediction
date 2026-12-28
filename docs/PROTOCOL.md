@@ -1,5 +1,7 @@
 # Study protocol
 
+**Status: Draft.** Not yet approved; see §13.
+
 ## 1. Question and research questions
 
 **Main question:** How early can we predict that a student will leave an
@@ -10,188 +12,134 @@ online course, while there is still time to help?
   the 14-day inactivity rule?
 - **RQ3.** Does the gain hold in a later year and across student groups?
 
-| RQ | Data | Metric | Comparison | Planned figure |
+| RQ | Data | Metric | Comparison | Figure |
 |---|---|---|---|---|
-| RQ1 | Validation set (2014B), weeks 2, 4, 8, 12 | Recall@10% (main), PR-AUC | Same model, across weeks | `recall_by_week.png` |
-| RQ2 | Validation set (2014B) for model choice; test set (2014J) for the final, single comparison | Recall@10%/5%/20%, precision, PR-AUC, ROC-AUC, Brier | Best model vs. 14-day rule, with bootstrap difference | `model_vs_rule.png` |
-| RQ3 | Test set (2014J), overall and by group | Recall@10% with 95% CI, per group | Model-minus-rule gain, test vs. validation, and across groups | `gain_by_group.png` |
+| RQ1 | Validation (2014B), weeks 2/4/8/12 | Recall@10%, PR-AUC | Same model, across weeks | `recall_by_week.png` |
+| RQ2 | Validation to choose; test (2014J) once | Recall@10/5/20%, precision, PR-AUC, ROC-AUC, Brier | Best model vs. rule, bootstrap diff | `model_vs_rule.png` |
+| RQ3 | Test (2014J), overall + by group | Recall@10% + 95% CI | Model-minus-rule gain, across groups | `gain_by_group.png` |
+
+## Primary result (fixed in advance)
+
+**Week 4, target `left_within_4_weeks`, recall at a 10% contact budget,
+best model minus the 14-day rule, on the test set (2014J), with a 95%
+bootstrap interval.** Everything else — other weeks, budgets, targets,
+PR-AUC, calibration, groups — is **secondary** and labelled so.
 
 ## 2. Targets and weeks
 
-- **Main target:** `left_within_4_weeks`.
-- **Secondary target:** `left`.
-- **Weeks evaluated:** 2, 4, 8, 12 (course week at prediction time).
+Main target `left_within_4_weeks`; secondary `left`. Weeks 2, 4, 8, 12
+(`dropout/snapshot.py`); never used as features.
 
-Both targets are defined in `dropout/snapshot.py` and are never used as
-features.
+## 3. Split, refit, timing
 
-## 3. Train / validation / test split
-
-- **Train:** presentations 2013B and 2013J.
-- **Validation (model choice):** presentation 2014B.
-- **Test (used once, at the end):** presentation 2014J.
-- Every `id_student` seen in an earlier split is removed from every
-  later split, even if they reappear under a different module. This is
-  implemented once, in `dropout/splits.py` (`split_students`), and
-  reused everywhere a split is needed.
-
-**Design numbers** (from the real data, computed via
-`dropout/splits.py` and `dropout/data.load_students`):
-
-| Presentation | Enrolments | Unique students |
-|---|---|---|
-| 2013B | 4,684 | 4,679 |
-| 2013J | 8,845 | 8,830 |
-| 2014B | 7,804 | 7,333 |
-| 2014J | 11,260 | 10,670 |
-
-| Split | Raw rows | Removed (seen earlier) | Final rows | Final unique students |
-|---|---|---|---|---|
-| Train | 13,529 | 0 (earliest split) | 13,529 | 13,327 |
-| Validation | 7,804 | 963 | 6,841 | 6,393 |
-| Test | 11,260 | 1,647 | 9,613 | 9,065 |
-
-2,589 students are enrolled in more than one presentation in the whole
-dataset; the counts above are exactly how many of those overlaps get
-resolved by the removal rule.
-
-**Modules missing from training:** course `CCC` has no 2013B or 2013J
-presentation in OULAD at all (its first presentation is 2014B). This
-means `CCC` is entirely absent from training, while it appears in both
-validation and test. A model trained this way has never seen `CCC`'s
-assessment structure or VLE layout during training; `CCC`-specific
-behaviour in validation/test is an out-of-module generalization
-question, not interpolation. This is a real limitation of the design,
-not an error, and must be reported wherever module-level results are
-shown, not just here.
-
-**Students and leavers per set and week**, using `take_snapshot` on
-each split's own students and VLE rows (so no split's snapshot uses
-another split's data):
-
-| Set | Week | n students | left (n, %) | left_within_4_weeks (n, %) |
-|---|---|---|---|---|
-| Train | 2 | 12,077 | 2,287 (18.9%) | 470 (3.9%) |
-| Train | 4 | 11,808 | 2,011 (17.0%) | 384 (3.3%) |
-| Train | 8 | 11,427 | 1,627 (14.2%) | 296 (2.6%) |
-| Train | 12 | 11,132 | 1,331 (12.0%) | 355 (3.2%) |
-| Validation | 2 | 5,858 | 1,194 (20.4%) | 221 (3.8%) |
-| Validation | 4 | 5,744 | 1,078 (18.8%) | 227 (4.0%) |
-| Validation | 8 | 5,518 | 852 (15.4%) | 164 (3.0%) |
-| Validation | 12 | 5,354 | 688 (12.9%) | 145 (2.7%) |
-| Test | 2 | 7,842 | 1,412 (18.0%) | 219 (2.8%) |
-| Test | 4 | 7,760 | 1,313 (16.9%) | 249 (3.2%) |
-| Test | 8 | 7,513 | 1,065 (14.2%) | 248 (3.3%) |
-| Test | 12 | 7,265 | 817 (11.2%) | 181 (2.5%) |
-
-The participant flow for week 4, from all 32,593 enrolments down to the
-final combined snapshot, is in `reports/figures/participant_flow_week4.png`
-(`reports/tables/participant_flow_week4.csv` has the numbers).
+- **Train:** 2013B+2013J. **Model choice:** 2014B. **Test (once):**
+  2014J. A student seen earlier is removed from every later split
+  (`dropout/splits.py`), even under a different module.
+- **Refit before test:** choose the model/settings on 2014B, then
+  refit that one configuration on 2013B+2013J+2014B combined before
+  the single test run. Reason: `CCC` has no 2013 presentation, so it
+  is invisible to training unless 2014B is folded in; a real
+  university would also use all data collected so far, not hold back
+  the latest presentation.
+- **Timing:** OULAD's convention is "B" = February start, "J" =
+  October start; exact calendar dates aren't recorded, only this
+  convention and each presentation's length. 2014B's longest run is
+  241 days, reaching about late September — shortly before 2014J's
+  October start, consistent with no overlap.
+- **2013J wasn't fully finished when 2014B started** (2013J runs to
+  roughly July 2014 from an October 2013 start; 2014B begins February
+  2014). Using complete 2013J outcomes for training is acceptable for
+  *choosing* a model from already-collected history, but is not a
+  faithful real-time simulation — disclosed, not hidden.
+- **"Used once"** = one script run covering every week, budget and
+  group in a single pass. Test results are reported **twice**: with
+  all modules, and excluding `CCC`.
+- Key counts (full tables: `docs/DESIGN_NUMBERS.md`): train 13,529
+  rows/13,327 students; validation 6,841/6,393 (963 removed); test
+  9,613/9,065 (1,647 removed); `CCC`: 0 training rows, 1,372
+  validation, 1,600 test.
 
 ## 4. Models
 
-- 14-day inactivity rule (`dropout/rule.py`, already built).
-- Logistic regression.
-- Gradient boosting.
+14-day rule (built); logistic regression; gradient boosting. No
+model-fitting code exists yet.
 
-No model-fitting code exists yet. This document only fixes the design
-before any is written.
+## 5. Features
 
-## 5. Metrics
+`clicks_before_start`, `clicks`, `active_days`, `clicks_last_week`,
+`days_idle` (step 2); number of submissions before the cutoff; number
+of assessments due but not submitted; number banked (`is_banked`, kept
+separate). Each click feature also as a **percentile within the same
+module and presentation**, from other students' pre-cutoff values only.
+No module/presentation identity, no demographics. **One model per
+week.**
 
-- **Main metric:** recall when contacting the top 10% of students by
-  predicted risk, at each week. Also reported at 5% and 20%.
-- **Secondary metrics:** precision at the same budgets, PR-AUC,
-  ROC-AUC, Brier score, and a calibration plot (predicted vs. observed
-  rate, grouped into risk bins).
+## 6. Metrics and ties
 
-**Ties in the rule.** The rule's score is `days_idle`, an integer with
-few distinct values, so many students tie at whatever value sits on
-the contact-budget boundary (e.g., the 10% cutoff may fall in the
-middle of a block of students who are all idle for exactly the same
-number of days). Policy: students are ranked by `days_idle` descending;
-ties at the boundary are broken by a fixed random seed (not by
-`id_student` order, which could otherwise correlate with enrolment
-order), so the contacted group is always exactly the requested budget
-size and the result is reproducible.
+Main: recall@10% (also 5%, 20%). Secondary: precision at the same
+budgets, PR-AUC, ROC-AUC, Brier, calibration.
 
-## 6. Uncertainty
+**Ties:** the rule's score (`days_idle`) has few distinct values. Rank
+descending; where the budget cutoff falls inside a tie block of size
+*m* with *b* slots left, that block contributes its **expected** share
+of true positives, `(b/m) × (positives in block)` — fixed and
+reproducible, no random seed. Model scores are continuous, so this
+rarely applies to them.
 
-95% bootstrap confidence intervals, resampling students (not rows) with
-replacement, for every metric above, and for the model-minus-rule
-difference at each budget and week.
+## 7. Uncertainty
 
-## 7. Student groups
+95% bootstrap intervals, resampling students, for every metric and for
+the model-minus-rule difference, at each budget and week.
 
-Reported for `gender`, `age_band`, `disability`, `imd_band`, with group
-sizes (from the full cleaned student table):
+## 8. Groups (RQ3 only)
 
-| Column | Groups (size) |
-|---|---|
-| gender | M (17,875), F (14,718) |
-| age_band | 0-35 (22,944), 35-55 (9,433), 55<= (216) |
-| disability | N (29,429), Y (3,164) |
-| imd_band | 10 bands, 2,536-3,654 each; 1,111 missing |
+Uses **`left`**, not `left_within_4_weeks` (too rare per group — see
+`docs/DESIGN_NUMBERS.md`). Merged for size: `age_band` → `0-35` /
+`35+`; `imd_band` → five 20-point bands + `Missing`; `gender`,
+`disability` unchanged. **A group with fewer than 100 leavers (by
+`left`) in the test set is not interpreted**, and the results table
+marks it (at week 4, only `imd_band: Missing`, 41 leavers). **Not a
+fairness claim** — checking a gap isn't certifying its absence.
+Demographics enter only a separate sensitivity analysis, never the
+main models.
 
-These groups are used only to check whether the model's gain over the
-rule holds across groups (RQ3) and in a sensitivity analysis (point 7
-below). **The model is not claimed to be "fair"** — checking a gap
-across groups is not the same as certifying the absence of one, and no
-such certification is made here or later.
+## 9. Assessment features
 
-Demographics are **not** inputs to the main-analysis models. They are
-added only in a separate sensitivity analysis, to see whether including
-them changes the group-level gap — not to tune or justify the main
-model.
+See §5. Scores are never used as features — their release date to a
+real system is unknown, unlike the submission date.
 
-## 8. Assessment features
+## 10. Known weakness of the baseline
 
-- Only **submissions** before the cutoff are used (`date_submitted` in
-  `studentAssessment.csv`, compared against the week's cutoff day) —
-  i.e., whether and when a student submitted, not how they did.
-- **Scores are not used as features anywhere**, because the date a
-  score becomes visible to the student (or would have been available
-  to a predictive system) is not recorded in OULAD; using a score risks
-  leaking information from after the cutoff.
-- `is_banked` (a credit carried over from a previous attempt rather
-  than a real submission this presentation) is **tracked as its own
-  feature**, separate from ordinary submission counts, since it does
-  not represent engagement in the current presentation.
+At week 4 the rule flags 2,611 students; 6.9% leave within 4 weeks,
+recall 17.7%. By week 12 it flags 31%. **RQ2 must read any model gain
+against this**, not against the rule's raw recall alone.
 
-## 9. Known weakness of the baseline
+## 11. What was already seen
 
-At week 4, the 14-day rule flags 2,611 students; only 6.9% of them
-leave within 4 weeks, and recall is 17.7% — most contacted students
-will not leave soon, and most near-term leavers are missed. By week 12,
-the rule flags 31% of students, a very large contact load for a modest
-recall gain (step 4's results). **RQ2 must return to this**: any gain a
-model shows over the rule has to be read against this known weakness,
-not just against the rule's raw recall number.
+Steps 3-4 ran on all years, including 2014J, before this protocol
+existed. No model was fit, so no row-level leakage — but the team has
+seen aggregate 2014J patterns (the week 11-12 dip, the rule's
+precision/recall curve), which could subtly shape choices made here.
+Disclosed; no further exploratory use of the test set before the final
+comparison.
 
-## 10. What was already seen
+## 12. Limitations
 
-Steps 3 and 4 (`dropout/explore.py`) ran on **all years combined**,
-including 2014J — the presentation that this protocol now designates
-as the test set. No model was fit in steps 3-4, so there is no
-row-level leakage into a trained model. But the project team has
-already seen aggregate patterns from 2014J (e.g., the week 11-12
-activity dip, the rule's precision/recall curve) before this protocol
-was written. This is a form of exploratory look-ahead at the
-aggregate level: design choices made here (which weeks to evaluate,
-which rule threshold to keep as the baseline) could be subtly
-influenced by having seen that data. This is disclosed here rather
-than hidden, and no further exploratory analysis will use the test
-set before the final RQ2/RQ3 comparison.
+- **Repeated-student removal** restricts the test set to students new
+  to a module. *Planned:* a sensitivity run that keeps them.
+- **Unknown-leaving-date exclusion uses `final_result`**, not knowable
+  at prediction time; used only to drop 93 unusable enrolments
+  (whole dataset) from any snapshot, never as a feature — but the
+  study population was partly defined with hindsight.
+- `CCC` missing from training before the §3 refit.
 
-## 11. Changes
+## 13. Changes
 
-- 2026-12-29 — Initial protocol written (this version).
+Draft — no changes yet. Logged here, dated and explained, once the
+design is approved.
 
 ## Related files
 
-- `docs/TRIPOD_AI.md` — reporting checklist status.
-- `docs/DESIGN_NUMBERS.md` — the design numbers above, as their own
-  document.
-- `dropout/splits.py`, `dropout/flow.py` — split and participant-flow
-  code backing the numbers above.
-- `reports/figures/participant_flow_week4.{png,pdf}` — the flow figure.
+`docs/DESIGN_NUMBERS.md` (every count) · `docs/TRIPOD_AI.md` (TRIPOD+AI
+status) · `dropout/splits.py`, `dropout/flow.py` (split/flow code) ·
+`reports/figures/participant_flow_week4.{png,pdf}`.
