@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import pandas as pd
 
-KEY_COLUMNS = ["code_module", "code_presentation", "id_student"]
+from dropout.data import KEY_COLUMNS
+
 DAYS_PER_WEEK = 7
 LAST_WEEK_DAYS = 7
 FEATURE_COLUMNS = ["clicks_before_start", "clicks", "active_days", "clicks_last_week"]

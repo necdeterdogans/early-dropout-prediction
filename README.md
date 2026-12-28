@@ -16,7 +16,7 @@ help the student. This project looks at that trade-off.
 
 ## How to run it
 
-Requires Python 3.11+.
+Requires Python 3.12+.
 
 **Windows:**
 ```

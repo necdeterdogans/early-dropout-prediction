@@ -9,7 +9,7 @@ OULAD (Open University Learning Analytics Dataset)
 https://archive.ics.uci.edu/static/public/349/open+university+learning+analytics+dataset.zip
 
 ## Stack
-- Python 3.11+
+- Python 3.12+
 - pandas
 - pyarrow
 - scikit-learn

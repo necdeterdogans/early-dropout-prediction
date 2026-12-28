@@ -7,14 +7,9 @@ from pathlib import Path
 import pandas as pd
 
 NA_VALUES = "?"
+KEY_COLUMNS = ["code_module", "code_presentation", "id_student"]
 DAILY_CLICKS_CACHE_NAME = "daily_clicks.parquet"
-DAILY_CLICKS_COLUMNS = [
-    "code_module",
-    "code_presentation",
-    "id_student",
-    "date",
-    "sum_click",
-]
+DAILY_CLICKS_COLUMNS = [*KEY_COLUMNS, "date", "sum_click"]
 DAILY_CLICKS_DTYPES = {
     "code_module": "category",
     "code_presentation": "category",
@@ -32,7 +27,7 @@ def load_students(data_dir: Path) -> pd.DataFrame:
     )
     return student_info.merge(
         student_registration,
-        on=["code_module", "code_presentation", "id_student"],
+        on=KEY_COLUMNS,
         validate="one_to_one",
     )
 
@@ -42,7 +37,7 @@ def to_daily_clicks(raw: pd.DataFrame) -> pd.DataFrame:
 
     Negative days are activity before the course start and are kept.
     """
-    group_columns = ["code_module", "code_presentation", "id_student", "date"]
+    group_columns = [*KEY_COLUMNS, "date"]
     return raw.groupby(group_columns, observed=True)["sum_click"].sum().reset_index()
 
 
