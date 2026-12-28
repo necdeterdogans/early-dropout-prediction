@@ -237,6 +237,7 @@ def _plot_role(ax: plt.Axes, x: pd.Series, y: pd.Series, role: str) -> None:
         linestyle=spec["linestyle"],
         marker=spec["marker"],
         markersize=4,
+        clip_on=False,
     )
     _label_line_end(ax, x, y, role.replace("_", " "))
 
