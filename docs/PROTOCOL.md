@@ -62,8 +62,19 @@ Main target `left_within_4_weeks`; secondary `left`. Weeks 2, 4, 8, 12
 
 ## 4. Models
 
-14-day rule (built); logistic regression; gradient boosting. No
-model-fitting code exists yet.
+14-day rule (built); logistic regression; gradient boosting.
+
+**Fixed settings** (chosen before any model is fit or compared):
+
+- **Logistic regression:** `log1p` applied to click-count features,
+  all inputs standardised, `C` tried over {0.01, 0.1, 1, 10}.
+- **`HistGradientBoostingClassifier`:** `learning_rate` ∈ {0.03, 0.1},
+  `max_leaf_nodes` ∈ {5, 15, 31}, `max_iter` ∈ {100, 300}, no early
+  stopping, a fixed random seed.
+- **No class weights and no resampling** for either model, so that
+  predicted probabilities stay meaningful (directly comparable to an
+  actual rate) rather than being rescaled to compensate for the rare
+  class.
 
 **Choosing the model:** the model type and its settings are chosen by
 **PR-AUC on 2014B, for `left_within_4_weeks` at week 4** — not by
@@ -71,7 +82,9 @@ recall@10%, which is too noisy to choose by with only 227 leavers in
 validation at that target and week (`docs/DESIGN_NUMBERS.md`). The
 same model type and settings, once chosen, are used for **all** weeks
 (2, 4, 8, 12) — a separate model is fit per week (§5), but all four
-share the one configuration chosen this way.
+share the one configuration chosen this way. If two settings are
+within 0.002 PR-AUC of each other, the simpler one is kept, logistic
+regression before gradient boosting.
 
 ## 5. Features
 
@@ -148,6 +161,10 @@ comparison.
 - **Approved 2026-12-29**, before any model was fit. External feedback
   pending. Further changes from here are logged below, dated and
   explained.
+- **2026-12-29** — Fixed the model settings in §4 (logistic
+  regression's `log1p`/standardisation/`C` grid; gradient boosting's
+  learning rate, leaf, and iteration grid; no class weights or
+  resampling) before fitting or comparing any model.
 
 ## Related files
 
