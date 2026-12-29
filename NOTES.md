@@ -278,3 +278,71 @@
   bekleniyor).
 
 **Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
+
+## Adım 5, bölüm 1/2 — Özellikler ve değerlendirme, henüz model yok (2026-12-29)
+
+**Ne yaptık:**
+- `study-design` branch'inden ayrı, yeni `step-5` branch'inde çalışıldı.
+  2014J'yi tamamen kilitlemek için `splits.train_and_validation()`
+  eklendi ve adım 5 boyunca her yerde kullanıldı; bir test, 2014J'den
+  hiçbir satırın çıkmadığını doğruluyor.
+- `dropout/data.py`: `load_assessments()` — `studentAssessment` ile
+  `assessments`'ı birleştiriyor, `score` sütunu hiç yüklenmiyor.
+- `dropout/assessments.py`: `assessment_features()` — hafta sonunda
+  öğrenci+ders başına `n_submitted` (bankalanmamış, cutoff'tan önce
+  teslim), `n_due_not_submitted` (teslim tarihi cutoff'tan önce ama
+  teslim edilmemiş, tarihi olmayan ödevler hiç "due" sayılmıyor),
+  `n_banked`.
+- `dropout/features.py`: `build_features()` — snapshot'a assessment
+  özelliklerini ve 4 tıklama özelliği + `days_idle`'ın aynı modül ve
+  sunum içindeki yüzdelik dilimini ekliyor. Yüzdelikler, tekrar eden
+  öğrenciler çıkarılmadan önceki tüm popülasyon üzerinden hesaplanıyor.
+  `MODEL_INPUT_COLUMNS` sabiti hiçbir hedef/id/modül/sunum/demografi
+  sütunu içermiyor (test edildi).
+- `dropout/evaluate.py`: `budget_score()` — top-%k bütçeyle iletişime
+  geçilen öğrencilerde recall/precision; bütçe sınırındaki beraberlikler
+  rastgele seçim yerine beklenen değerle (protokol §6) çözülüyor.
+- `dropout/uncertainty.py`: `bootstrap_interval()` (1.000 tekrar, sabit
+  tohum, öğrenci bazlı resample) ve `paired_difference_interval()` (iki
+  skor için aynı resample).
+
+**Neden:**
+- Yüzdelikler, tekrar eden öğrenciler çıkarılmadan önce hesaplanıyor ki
+  bir öğrencinin yüzdelik sırası, başka bir sunumla çakışıp çakışmamasına
+  göre değişmesin — bu modelleme bölünmesinden bağımsız, gerçek kohort
+  özelliği.
+- `n_banked` cutoff'a göre filtrelenmiyor çünkü bankalama kayıt anında
+  idari olarak belirleniyor, "ders sırasında olan bir olay" değil.
+- Beraberlik kuralı sabit bir rastgele tohum yerine beklenen değer
+  kullanıyor ki sonuç her zaman aynı ve tekrarlanabilir olsun.
+
+**Sonuç (train ve 2014B, hafta 2/4/8/12, ana hedef = `left_within_4_weeks`, 14 günlük kural, %95 bootstrap aralığı):**
+
+| Set | Hafta | Bütçe | Recall | Precision |
+|---|---|---|---|---|
+| train | 2 | %10 | 0,319 [0,280, 0,356] | 0,124 [0,106, 0,141] |
+| 2014B | 2 | %10 | 0,185 [0,139, 0,237] | 0,070 [0,050, 0,092] |
+| train | 4 | %10 | 0,236 [0,194, 0,274] | 0,077 [0,061, 0,090] |
+| 2014B | 4 | %10 | 0,130 [0,088, 0,172] | 0,051 [0,034, 0,070] |
+| train | 8 | %10 | 0,264 [0,217, 0,314] | 0,069 [0,054, 0,085] |
+| 2014B | 8 | %10 | 0,128 [0,080, 0,180] | 0,038 [0,023, 0,055] |
+| train | 12 | %10 | 0,158 [0,121, 0,192] | 0,050 [0,038, 0,062] |
+| 2014B | 12 | %10 | 0,117 [0,065, 0,167] | 0,032 [0,017, 0,046] |
+
+(Tam tablo — %5/%10/%20 bütçelerin hepsi — `REPORT.md`'de.)
+
+- Satır sayısı, ayrılan sayısı, her hafta ve sette doğrulandı; 13
+  model-girdi sütununun hiçbirinde eksik değer yok.
+- Veri setinde tuhaf bulgular: 1.218 teslim ders başlamadan önce
+  yapılmış (muhtemelen erken açılan bir ödev); `FFF`/`2013J`'de 5 CMA
+  ödevi tam olarak 608. günde teslim edilmiş görünüyor — son tarihten
+  372 gün sonra ve sunumun kendi uzunluğundan (268 gün) bile uzun, bu
+  büyük olasılıkla gerçek bir teslim değil, OULAD'ın bilinen bir veri
+  tuhaflığı. Hiçbiri yukarıdaki sayıları değiştirmedi.
+- Protokolle çelişen hiçbir şey bulunmadı.
+
+**Sıradaki adım:**
+- Adım 5, bölüm 2/2: model kodu (henüz planlanmadı, kullanıcıdan
+  prompt bekleniyor).
+
+**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_

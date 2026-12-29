@@ -2,7 +2,9 @@
 
 import math
 
+import numpy as np
 import pandas as pd
+import pytest
 
 from dropout import evaluate
 
@@ -48,3 +50,43 @@ def test_score_recall_is_nan_when_nobody_is_actually_positive():
     assert result.precision == 0.0
     assert math.isnan(result.recall)
     assert result.base_rate == 0.0
+
+
+def test_budget_score_with_no_ties():
+    # Top 2 of 5 (share 0.4): scores 5 (actual True) and 4 (actual
+    # False). 1 true positive of 2 flagged; 2 actual positives total.
+    scores = np.array([5, 4, 3, 2, 1])
+    actual = np.array([True, False, True, False, False])
+
+    result = evaluate.budget_score(scores, actual, share=0.4)
+
+    assert result.n_flagged == 2
+    assert result.precision == pytest.approx(0.5)
+    assert result.recall == pytest.approx(0.5)
+
+
+def test_budget_score_with_a_tie_at_the_cutoff():
+    # Budget is 3 of 5 (share 0.6). Score 5 is fully selected (1 true
+    # positive). Score 4 ties across 3 students (1 of them actual
+    # True), of whom only 2 more slots remain: expected true positives
+    # from the tie = (2/3) * 1.
+    scores = np.array([5, 4, 4, 4, 1])
+    actual = np.array([True, True, False, False, False])
+
+    result = evaluate.budget_score(scores, actual, share=0.6)
+
+    expected_true_positives = 1 + (2 / 3) * 1
+    assert result.n_flagged == 3
+    assert result.precision == pytest.approx(expected_true_positives / 3)
+    assert result.recall == pytest.approx(expected_true_positives / 2)
+
+
+def test_budget_score_when_everyone_is_tied_recall_equals_the_budget_share():
+    scores = np.array([2, 2, 2, 2])
+    actual = np.array([True, False, True, False])
+    share = 0.5
+
+    result = evaluate.budget_score(scores, actual, share=share)
+
+    assert result.n_flagged == 2
+    assert result.recall == pytest.approx(share)

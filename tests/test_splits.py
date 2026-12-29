@@ -70,3 +70,30 @@ def test_split_students_removes_student_seen_in_train_from_test_directly():
 
     assert len(result["train"]) == 1
     assert len(result["test"]) == 0
+
+
+def test_train_and_validation_never_returns_a_2014j_row():
+    students = pd.DataFrame(
+        [
+            _row(1, "2013B"),
+            _row(2, "2013J"),
+            _row(3, "2014B"),
+            _row(4, "2014J"),
+            _row(5, "2014J"),
+        ]
+    )
+
+    result = splits.train_and_validation(students)
+
+    assert "2014J" not in set(result["code_presentation"])
+    assert list(result["id_student"]) == [1, 2, 3]
+
+
+def test_train_and_validation_keeps_all_rows_from_other_presentations():
+    students = pd.DataFrame(
+        [_row(1, "2013B"), _row(2, "2013J"), _row(3, "2014B")]
+    )
+
+    result = splits.train_and_validation(students)
+
+    assert len(result) == 3

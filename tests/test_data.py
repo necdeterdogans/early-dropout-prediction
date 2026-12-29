@@ -101,3 +101,30 @@ def test_load_students_raises_on_duplicated_registration(tmp_path):
 
     with pytest.raises(pd.errors.MergeError):
         data.load_students(tmp_path)
+
+
+def test_load_assessments_merges_and_reads_question_mark_as_missing(tmp_path):
+    pd.DataFrame(
+        {
+            "code_module": ["AAA"],
+            "code_presentation": ["2013J"],
+            "id_assessment": [1],
+            "assessment_type": ["TMA"],
+            "date": ["?"],
+            "weight": [10],
+        }
+    ).to_csv(tmp_path / "assessments.csv", index=False)
+    pd.DataFrame(
+        {
+            "id_assessment": [1],
+            "id_student": [11],
+            "date_submitted": [5],
+            "is_banked": [0],
+            "score": [80],
+        }
+    ).to_csv(tmp_path / "studentAssessment.csv", index=False)
+
+    assessments = data.load_assessments(tmp_path)
+
+    assert pd.isna(assessments.loc[0, "date"])
+    assert "score" not in assessments.columns

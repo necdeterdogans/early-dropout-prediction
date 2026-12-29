@@ -55,3 +55,19 @@ def load_daily_clicks(data_dir: Path) -> pd.DataFrame:
     daily_clicks = to_daily_clicks(raw)
     daily_clicks.to_parquet(cache_path)
     return daily_clicks
+
+
+def load_assessments(data_dir: Path) -> pd.DataFrame:
+    """Merge studentAssessment with assessments, one row per submission.
+
+    Scores are never loaded: the date a score becomes visible is not
+    recorded, so using one risks leaking information from after a
+    snapshot's cutoff.
+    """
+    assessments = pd.read_csv(data_dir / "assessments.csv", na_values=NA_VALUES)
+    student_assessment = pd.read_csv(
+        data_dir / "studentAssessment.csv",
+        na_values=NA_VALUES,
+        usecols=["id_assessment", "id_student", "date_submitted", "is_banked"],
+    )
+    return student_assessment.merge(assessments, on="id_assessment", validate="many_to_one")

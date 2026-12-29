@@ -32,3 +32,12 @@ def split_students(students: pd.DataFrame) -> dict[str, pd.DataFrame]:
     test = test_raw[~test_raw["id_student"].isin(seen_ids)]
 
     return {"train": train, "validation": validation, "test": test}
+
+
+def train_and_validation(students: pd.DataFrame) -> pd.DataFrame:
+    """Every row from a presentation used in step 5: 2013B, 2013J and
+    2014B. 2014J (the locked test presentation) never appears here —
+    use this everywhere in step 5, before any other filtering, so the
+    test set cannot be touched by mistake.
+    """
+    return students[students["code_presentation"] != TEST_PRESENTATION]
