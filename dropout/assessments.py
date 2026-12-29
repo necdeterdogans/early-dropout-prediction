@@ -32,17 +32,20 @@ def assessment_features(
 
     Banked work (is_banked) is a credit carried over from an earlier
     attempt, not a submission made during this presentation, so it is
-    counted separately and never as submitted or missing.
+    counted separately and never as submitted or missing. Like a
+    submission, it only counts once its own date_submitted is before
+    the cutoff.
     """
     not_banked = submissions[submissions["is_banked"] == 0]
     banked = submissions[submissions["is_banked"] == 1]
 
     submitted_before_cutoff = not_banked[not_banked["date_submitted"] < cutoff]
+    banked_before_cutoff = banked[banked["date_submitted"] < cutoff]
     n_submitted = _count(submitted_before_cutoff, "n_submitted")
-    n_banked = _count(banked, "n_banked")
+    n_banked = _count(banked_before_cutoff, "n_banked")
 
     n_due_not_submitted = _missing_before_cutoff(
-        schedule, students, submitted_before_cutoff, banked, cutoff
+        schedule, students, submitted_before_cutoff, banked_before_cutoff, cutoff
     )
 
     features = pd.concat([n_submitted, n_due_not_submitted, n_banked], axis=1)
@@ -53,7 +56,7 @@ def _missing_before_cutoff(
     schedule: pd.DataFrame,
     students: pd.DataFrame,
     submitted_before_cutoff: pd.DataFrame,
-    banked: pd.DataFrame,
+    banked_before_cutoff: pd.DataFrame,
     cutoff: int,
 ) -> pd.Series:
     """Every (student, assessment) pair due before the cutoff that is
@@ -63,7 +66,6 @@ def _missing_before_cutoff(
     due = due[ASSESSMENT_KEY_COLUMNS].drop_duplicates()
     required = students[KEY_COLUMNS].merge(due, on=MODULE_COLUMNS)
 
-    banked_before_cutoff = banked[banked["date_submitted"] < cutoff]
     covered = pd.concat(
         [
             submitted_before_cutoff[[*KEY_COLUMNS, "id_assessment"]],

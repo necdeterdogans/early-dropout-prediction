@@ -402,9 +402,53 @@ sadece 2014J'den gelecek):**
   düşük çıktı — güven aralıkları büyük ölçüde örtüşüyor (sadece ~7
   gerçek pozitif bekleniyor) ama sayı olduğu gibi raporlandı, gizlenmedi.
 - Assessment özellikleri olmadan recall %31,7'den %18,5'e düşüyor —
-  çok önemliler. `CCC` çıkarılınca sonuç hafifçe iyileşiyor (beklenen,
-  çünkü `CCC` eğitimde hiç yoktu). Permütasyon önemine göre en önemli
-  özellik tam olarak Part A'da düzeltilen `n_due_not_submitted`.
+  çok önemliler. `CCC` çıkarılınca recall %31,7'den %38,4'e çıkıyor
+  (beklenen, çünkü `CCC` eğitimde hiç yoktu). Permütasyon önemine göre
+  en önemli özellik tam olarak Part A'da düzeltilen
+  `n_due_not_submitted`.
+
+**Sıradaki adım:**
+- Adım 6: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
+
+**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
+
+## Adım 5 — tamamlama: ikinci bir temel kural ve düzeltmeler (2026-12-29)
+
+**Ne yaptık:**
+- İkinci bir basit temel kural eklendi: **"missed-work rule"** —
+  önce `n_due_not_submitted`'a göre, eşitlikte `days_idle`'a göre
+  sıralıyor. Bu, modelin kazancının çoğunun assessment verisinden
+  geldiği görüldüğü için eklendi; önce `PROTOCOL.md`'ye işlenip
+  commit'lendi (2014B sonuçları görüldükten sonra, 2014J'den hiçbir
+  sonuç görmeden). 14 günlük kural ana temel kural olarak kalıyor.
+- `n_banked` artık sadece `date_submitted < cutoff` olan bankalanmış
+  işleri sayıyor (önceden tüm bankalanmış işleri sayıyordu); yeni test
+  eklendi.
+- Rastgele referans artık tek bir rastgele çekiliş değil, **tam
+  beklenen değer** (recall = iletişim payı) — sabit (eşit) bir skor
+  dizisi vererek `budget_score`'un beraberlik matematiğinden otomatik
+  çıkıyor.
+- Grafiklerde: `recall_by_week`'in y ekseni etiketi kısaltıldı
+  (kırpılmıyordu ama uzundu); hafta 12'de "14 günlük kural" ve
+  "missed-work rule" etiketleri üst üste biniyordu, otomatik bir
+  "aç/seyrelt" fonksiyonuyla düzeltildi; kalibrasyon grafiği artık
+  çizgisiz, sadece noktalarla çiziliyor.
+
+**Önemli bulgu — açıkça söylenmesi istenen soru: missed-work rule
+model kadar iyi mi?**
+- **Ana hedefte (`left_within_4_weeks`) evet, pratikte ayırt
+  edilemiyor.** Seçilen model eksi missed-work rule farkı, 4 haftanın
+  hepsinde istatistiksel olarak sıfırdan ayırt edilemiyor (güven
+  aralıkları sıfırı kapsıyor): hafta 2 +3,0 puan [-0,0; +6,2], hafta 4
+  +0,9 puan [-0,2; +3,2], hafta 8 +2,4 puan [-3,7; +9,3], hafta 12 +5,8
+  puan [-0,7; +13,0]. Recall@%10 sayıları da birbirine yakın: hafta 4
+  model %31,7 — missed-work rule %30,8; hafta 8 model %29,3 —
+  missed-work rule %26,9.
+- İkincil hedefte (`left`) model, missed-work rule'u hafta 2, 8 ve
+  12'de anlamlı şekilde geçiyor, ama hafta 4'te (tam model seçim
+  haftasında) fark yine anlamlı değil.
+- Her iki temel kural da 14 günlük kuraldan çok daha iyi (hafta 4'te
+  missed-work rule recall %30,8 — 14 günlük kural %13,0).
 
 **Sıradaki adım:**
 - Adım 6: henüz planlanmadı, kullanıcıdan prompt bekleniyor.

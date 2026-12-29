@@ -133,7 +133,7 @@ def test_banked_submission_covers_the_requirement_only_before_the_cutoff():
 
     row1 = result[result["id_student"] == 1].iloc[0]
     assert row1["n_due_not_submitted"] == 1
-    assert row1["n_banked"] == 1
+    assert row1["n_banked"] == 0  # banked after the cutoff doesn't count yet either
 
 
 def test_percentiles_do_not_depend_on_another_course():

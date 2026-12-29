@@ -99,6 +99,25 @@ def test_banked_after_the_cutoff_does_not_yet_cover_the_requirement():
 
     result = assessments.assessment_features(submissions, schedule, students, cutoff=10)
 
+    # Banked after the cutoff doesn't cover the requirement (still
+    # missing) and, like a late submission, doesn't count as banked
+    # yet either.
+    assert _counts(result) == (0, 1, 0)
+
+
+def test_n_banked_only_counts_banked_work_before_the_cutoff():
+    students = _students(1)
+    schedule = pd.DataFrame([_schedule_row(1, date=5), _schedule_row(2, date=5)])
+    submissions = pd.DataFrame(
+        [
+            _submission_row(1, 1, date_submitted=3, is_banked=1),  # before cutoff
+            _submission_row(1, 2, date_submitted=20, is_banked=1),  # after cutoff
+        ]
+    )
+
+    result = assessments.assessment_features(submissions, schedule, students, cutoff=10)
+
+    # Only the day-3 banked row counts; the day-20 one does not yet.
     assert _counts(result) == (0, 1, 1)
 
 

@@ -18,8 +18,10 @@ See `docs/PROTOCOL.md` for the full study design.
 ## Status
 
 - **Done:** data loading and cleaning, weekly snapshot and leak-free
-  features, exploration, a simple rule, and the study design.
-- **Planned:** a model, the final test on 2014J, a group comparison,
+  features, exploration, two simple rules, the study design, and a
+  first logistic-regression/gradient-boosting comparison on the
+  model-choice set (2014B).
+- **Planned:** the final, single test on 2014J, a group comparison,
   a report, and an Orange workflow.
 
 ## First findings
@@ -33,8 +35,21 @@ See `docs/PROTOCOL.md` for the full study design.
 - At week 4, the 14-day inactivity rule flags 2,611 enrolments: 6.9%
   of those flagged go on to leave within 4 weeks (3.7% overall), and
   the rule catches 17.7% of the students who actually do.
-- No model has been fitted yet — these are descriptive numbers and a
-  simple rule, not predictions.
+
+### Model-choice result (2014B, optimistic, not the final result)
+
+![Recall at a 10% contact budget, by course week](reports/figures/recall_by_week.png)
+
+**These numbers come from 2014B, the data used to choose the model —
+not from 2014J, the locked test set. They are optimistic and are not
+the final answer**, which will come from a single, later look at
+2014J. At week 4, contacting the top 10% of students by predicted
+risk, the chosen model (logistic regression) reaches 31.7% recall,
+against 13.0% for the 14-day rule and 10.0% for a random reference.
+A second rule that also uses assessment data (rank by missed work,
+then by idle days) reaches 30.8% — **statistically indistinguishable
+from the model at every week tested (2, 4, 8, 12)** for this target;
+see `reports/tables/` for the secondary target and full intervals.
 
 ## How to run it
 
@@ -76,6 +91,16 @@ pytest
   performs, as charts and tables.
 - `flow.py` — the participant-flow figure, from all enrolments down to
   a week's final snapshot and split.
+- `assessments.py` — submission, missed-deadline and banked-work
+  features per student and course, as known by a cutoff.
+- `features.py` — the model input table for one week: snapshot +
+  assessment features + within-course percentiles.
+- `models.py` — builds and fits a logistic regression or gradient
+  boosting model from fixed settings.
+- `compare.py` — compares the rules and the models on the model-choice
+  set (2014B): grid search, budgeted recall/precision, ablations,
+  permutation importance, calibration, and the figures above.
+- `uncertainty.py` — 95% bootstrap intervals, resampling students.
 
 ## Rules
 

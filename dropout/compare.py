@@ -42,6 +42,7 @@ from dropout.models import (
     fit_gradient_boosting,
     fit_logistic_regression,
 )
+from dropout.rule import missed_work_score
 from dropout.splits import split_students, train_and_validation
 from dropout.uncertainty import bootstrap_interval, paired_difference_interval
 
@@ -57,15 +58,30 @@ FEATURES_WITHOUT_ASSESSMENTS = [
     column for column in MODEL_INPUT_COLUMNS if column not in ASSESSMENT_FEATURE_COLUMNS
 ]
 
+# (candidate key in a scores/table dict, style role, figure label), in
+# the order the recall figures draw and label them. "chosen_model" is
+# a stand-in key used only after the actual winning family's rows are
+# relabelled (see main()); it is never a key in the raw `scores` dict.
+CANDIDATE_ROLES_AND_LABELS = (
+    ("rule", "rule", "14-day rule"),
+    ("missed_work_rule", "missed_work_rule", "missed-work rule"),
+    ("chosen_model", "chosen_model", "chosen model"),
+    ("random", "random_reference", "random"),
+)
+
 FIGURES_DIR = Path("reports/figures")
 TABLES_DIR = Path("reports/tables")
 
 
-def random_scores(n: int, seed: int = RANDOM_SEED) -> np.ndarray:
-    """A reference score with no real signal: a fresh random number
-    per student, same seed every time for reproducibility.
+def random_reference_score(n: int) -> np.ndarray:
+    """A reference with no real signal, at its exact expected value —
+    not one random draw. Every student gets the same score, so
+    budget_score's tie handling treats the whole population as one
+    tie block: recall comes out to exactly the contact share, and
+    precision to exactly the base rate, both analytically, not
+    estimated from a sampled ranking.
     """
-    return np.random.default_rng(seed).random(n)
+    return np.zeros(n)
 
 
 def grid_search(
@@ -271,14 +287,51 @@ def permutation_importance_table(
 # --------------------------------------------------------------------
 
 
+LABEL_MIN_GAP_PCT = 2.5
+
+
+def _declutter(final_values: dict, min_gap: float) -> dict:
+    """Nudge nearly-equal values apart, keeping their relative order,
+    so end-of-line labels at those values don't overlap. Only the
+    label positions move; the lines themselves do not.
+    """
+    order = sorted(final_values, key=final_values.get)
+    adjusted = {}
+    previous = None
+    for key in order:
+        value = final_values[key]
+        if previous is not None and value - previous < min_gap:
+            value = previous + min_gap
+        adjusted[key] = value
+        previous = value
+    return adjusted
+
+
+def _annotate_candidate_lines(ax: plt.Axes, points: dict, x_nudge: float) -> None:
+    """points: {candidate: (x_last, y_last, label)}."""
+    label_y = _declutter({key: value[1] for key, value in points.items()}, LABEL_MIN_GAP_PCT)
+    for candidate, (x_last, y_last, label) in points.items():
+        ax.annotate(
+            label,
+            xy=(x_last, y_last),
+            xytext=(x_last + x_nudge, label_y[candidate]),
+            textcoords="data",
+            va="center",
+            fontsize=style.FONT_SIZE_PT - 1,
+            annotation_clip=False,
+        )
+
+
 def plot_recall_by_week(table: pd.DataFrame) -> plt.Figure:
     """table: columns week, candidate, recall, recall_lower, recall_upper
     (one row per week per candidate, all at the same budget).
     """
     fig, ax = plt.subplots(figsize=style.figure_size(columns=1))
-    role_by_candidate = {"rule": "rule", "chosen_model": "chosen_model", "random": "random_reference"}
-    for candidate, role in role_by_candidate.items():
+    points = {}
+    for candidate, role, label in CANDIDATE_ROLES_AND_LABELS:
         subset = table[table["candidate"] == candidate].sort_values("week")
+        if subset.empty:
+            continue
         spec = style.ROLE_STYLE[role]
         ax.plot(
             subset["week"],
@@ -297,21 +350,13 @@ def plot_recall_by_week(table: pd.DataFrame) -> plt.Figure:
             alpha=0.15,
             linewidth=0,
         )
-        label = {"rule": "rule", "chosen_model": "chosen model", "random": "random"}[candidate]
-        ax.annotate(
-            label,
-            xy=(subset["week"].iloc[-1], subset["recall"].iloc[-1] * 100),
-            xytext=(6, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=style.FONT_SIZE_PT - 1,
-            annotation_clip=False,
-        )
+        points[candidate] = (subset["week"].iloc[-1], subset["recall"].iloc[-1] * 100, label)
+    _annotate_candidate_lines(ax, points, x_nudge=0.3)
     ax.set_xlabel("Course week")
-    ax.set_ylabel("Recall at a 10% contact budget (%)")
+    ax.set_ylabel("Recall at 10% budget (%)")
     ax.set_ylim(bottom=0)
     ax.set_xticks(list(WEEKS))
-    ax.set_xlim(right=max(WEEKS) * 1.3)
+    ax.set_xlim(right=max(WEEKS) * 1.5)
     return fig
 
 
@@ -319,9 +364,11 @@ def plot_recall_by_budget(table: pd.DataFrame) -> plt.Figure:
     """table: columns candidate, budget, recall, recall_lower, recall_upper,
     all at CHOICE_WEEK."""
     fig, ax = plt.subplots(figsize=style.figure_size(columns=1))
-    role_by_candidate = {"rule": "rule", "chosen_model": "chosen_model", "random": "random_reference"}
-    for candidate, role in role_by_candidate.items():
+    points = {}
+    for candidate, role, label in CANDIDATE_ROLES_AND_LABELS:
         subset = table[table["candidate"] == candidate].sort_values("budget")
+        if subset.empty:
+            continue
         spec = style.ROLE_STYLE[role]
         ax.plot(
             subset["budget"] * 100,
@@ -332,34 +379,25 @@ def plot_recall_by_budget(table: pd.DataFrame) -> plt.Figure:
             markersize=4,
             clip_on=False,
         )
-        label = {"rule": "rule", "chosen_model": "chosen model", "random": "random"}[candidate]
-        ax.annotate(
-            label,
-            xy=(subset["budget"].iloc[-1] * 100, subset["recall"].iloc[-1] * 100),
-            xytext=(6, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=style.FONT_SIZE_PT - 1,
-            annotation_clip=False,
-        )
+        points[candidate] = (subset["budget"].iloc[-1] * 100, subset["recall"].iloc[-1] * 100, label)
+    _annotate_candidate_lines(ax, points, x_nudge=0.5)
     ax.set_xlabel("Contact budget (% of students)")
     ax.set_ylabel("Recall (%)")
     ax.set_ylim(bottom=0)
     ax.set_xticks([b * 100 for b in BUDGETS])
-    ax.set_xlim(right=max(BUDGETS) * 100 * 1.4)
+    ax.set_xlim(right=max(BUDGETS) * 100 * 1.5)
     return fig
 
 
 def plot_calibration(table: pd.DataFrame) -> plt.Figure:
     fig, ax = plt.subplots(figsize=style.figure_size(columns=1, aspect=1.0))
     spec = style.ROLE_STYLE["chosen_model"]
-    ax.plot(
+    ax.scatter(
         table["predicted"] * 100,
         table["observed"] * 100,
         color=spec["color"],
-        linestyle=spec["linestyle"],
         marker=spec["marker"],
-        markersize=4,
+        s=25,
     )
     limit = max(table["predicted"].max(), table["observed"].max()) * 100 * 1.1
     ax.plot([0, limit], [0, limit], color=style.ROLE_STYLE["random_reference"]["color"], linestyle=":")
@@ -433,9 +471,10 @@ def main() -> None:
 
             scores = {
                 "rule": val_feats["days_idle"].to_numpy(dtype=float),
+                "missed_work_rule": missed_work_score(val_feats).to_numpy(dtype=float),
                 "logistic_regression": logistic_model.predict_proba(X_val)[:, 1],
                 "gradient_boosting": boosting_model.predict_proba(X_val)[:, 1],
-                "random": random_scores(len(val_feats)),
+                "random": random_reference_score(len(val_feats)),
             }
 
             budget_table = score_candidates(scores, actual, groups)
@@ -447,16 +486,18 @@ def main() -> None:
             discrimination_rows[target].append(disc_table)
 
             chosen_scores = scores[chosen_type]
-            diff = paired_difference_vs_rule(chosen_scores, scores["rule"], actual, groups)
-            paired_diff_rows.append(
-                {
-                    "target": target,
-                    "week": week,
-                    "point": diff.point,
-                    "lower": diff.lower,
-                    "upper": diff.upper,
-                }
-            )
+            for baseline_name in ("rule", "missed_work_rule"):
+                diff = paired_difference_vs_rule(chosen_scores, scores[baseline_name], actual, groups)
+                paired_diff_rows.append(
+                    {
+                        "target": target,
+                        "week": week,
+                        "baseline": baseline_name,
+                        "point": diff.point,
+                        "lower": diff.lower,
+                        "upper": diff.upper,
+                    }
+                )
 
             if target == MAIN_TARGET and week == CHOICE_WEEK:
                 week4_scores = scores
@@ -476,12 +517,14 @@ def main() -> None:
         TABLES_DIR / "discrimination_secondary_target.csv", index=False
     )
 
-    # --- RQ1 figure: recall@10% by week, rule/chosen model/random ---
+    figure_candidates = [key for key, _, _ in CANDIDATE_ROLES_AND_LABELS]
+
+    # --- RQ1 figure: recall@10% by week, rule/missed-work rule/chosen model/random ---
     recall_by_week = main_table[main_table["budget"] == MAIN_BUDGET].copy()
     recall_by_week["candidate"] = recall_by_week["candidate"].replace(
         {chosen_type: "chosen_model"}
     )
-    recall_by_week = recall_by_week[recall_by_week["candidate"].isin(["rule", "chosen_model", "random"])]
+    recall_by_week = recall_by_week[recall_by_week["candidate"].isin(figure_candidates)]
     recall_by_week.to_csv(TABLES_DIR / "recall_by_week.csv", index=False)
     fig = plot_recall_by_week(recall_by_week)
     fig.savefig(FIGURES_DIR / "recall_by_week.png")
@@ -491,9 +534,7 @@ def main() -> None:
     # --- RQ2 figure: recall vs budget at week 4 ---
     recall_by_budget = main_table[main_table["week"] == CHOICE_WEEK].copy()
     recall_by_budget["candidate"] = recall_by_budget["candidate"].replace({chosen_type: "chosen_model"})
-    recall_by_budget = recall_by_budget[
-        recall_by_budget["candidate"].isin(["rule", "chosen_model", "random"])
-    ]
+    recall_by_budget = recall_by_budget[recall_by_budget["candidate"].isin(figure_candidates)]
     recall_by_budget.to_csv(TABLES_DIR / "recall_by_budget_week4.csv", index=False)
     fig = plot_recall_by_budget(recall_by_budget)
     fig.savefig(FIGURES_DIR / "recall_by_budget_week4.png")

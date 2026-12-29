@@ -2,8 +2,10 @@
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from dropout import compare
+from dropout.evaluate import budget_score
 
 
 def test_choose_within_tolerance_prefers_logistic_when_close():
@@ -49,11 +51,17 @@ def test_choose_within_tolerance_prefers_smaller_c_when_logistic_configs_tie():
     assert chosen["C"] == 0.01
 
 
-def test_random_scores_are_reproducible_with_the_same_seed():
-    first = compare.random_scores(10, seed=1)
-    second = compare.random_scores(10, seed=1)
+def test_random_reference_score_gives_the_exact_expected_recall():
+    # A constant score ties every row, so budget_score treats the
+    # whole population as one tie block: recall must come out to
+    # exactly the contact share, not an estimate from one draw.
+    scores = compare.random_reference_score(10)
+    actual = np.array([True, False, True, True, False, False, False, False, False, False])
 
-    assert np.array_equal(first, second)
+    result = budget_score(scores, actual, share=0.3)
+
+    assert result.recall == pytest.approx(0.3)
+    assert result.precision == pytest.approx(0.3)  # equals the base rate here
 
 
 def test_discrimination_table_only_covers_model_candidates():

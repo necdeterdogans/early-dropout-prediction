@@ -27,6 +27,7 @@ ROLE_STYLE = {
     "recall": {"color": "#CC79A7", "linestyle": "--", "marker": "s"},
     "base_rate": {"color": "#009E73", "linestyle": ":", "marker": "^"},
     "rule": {"color": "#E69F00", "linestyle": "-", "marker": "o"},
+    "missed_work_rule": {"color": "#F0E442", "linestyle": "-.", "marker": "v"},
     "chosen_model": {"color": "#000000", "linestyle": "-", "marker": "D"},
     # Gray, not from the Okabe-Ito set, is the conventional way to draw
     # a chance/baseline reference line without it competing visually
