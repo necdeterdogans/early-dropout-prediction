@@ -346,3 +346,67 @@
   prompt bekleniyor).
 
 **Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
+
+## Adım 5, bölüm 2/2 — Veri sızıntısı düzeltmesi ve ilk modeller (2026-12-29)
+
+**Ne yaptık — Part A (veri sızıntısı düzeltmesi):**
+- `n_due_not_submitted` özelliğinde gerçek bir sızıntı bulundu: bu
+  özellik sadece `studentAssessment`'taki satırlardan hesaplanıyordu,
+  yani bir ödevi hiç teslim etmeyen öğrenci hiç satıra sahip olmadığı
+  için sessizce 0 "eksik ödev" görünüyordu; cutoff'tan sonra teslim
+  edilen bir satırın var/yok olması bile özelliği değiştirebiliyordu.
+- Önce bunu gösteren iki test yazıldı ve eski koda karşı çalıştırılıp
+  başarısız oldukları gösterildi.
+- Düzeltme: `assessment_features()` artık ders takvimini
+  (`assessments.csv`, `load_assessment_schedule()`) ve o haftanın
+  snapshot'ındaki öğrenci listesini alıyor; "eksik" artık "cutoff'tan
+  önce vadesi gelen" eksi "cutoff'tan önce teslim edilen veya
+  bankalanan" olarak hesaplanıyor — öğrencinin hiç satırı olup
+  olmamasından bağımsız.
+- Bootstrap artık satır değil `id_student` örnekliyor (bir öğrencinin
+  tüm satırları birlikte çekiliyor); bu aynı zamanda vektörleştirilmiş
+  bir indeks hesabıyla ~9 kat hızlandı (264s → 29,4s).
+- Hafta 4, train setinde `n_due_not_submitted` dağılımı: düzeltme
+  öncesi toplam 530 eksik ödev, sonrası 2.097 — neredeyse 4 kat artış.
+  Kuralın kendisi (`days_idle`) bu hatayı hiç kullanmadığı için kural
+  tablosu neredeyse değişmedi.
+
+**Ne yaptık — Part B (ilk modeller):**
+- Sabit model ayarları önce `docs/PROTOCOL.md`'ye işlendi ve commit'lendi
+  (lojistik regresyon: log1p + standardizasyon + C∈{0,01;0,1;1;10};
+  gradient boosting: learning_rate∈{0,03;0,1}, max_leaf_nodes∈{5;15;31},
+  max_iter∈{100;300}, erken durdurma yok; sınıf ağırlığı/yeniden
+  örnekleme yok).
+- `dropout/models.py`: model kurup eğitme; `dropout/compare.py`: tüm
+  karşılaştırmayı çalıştırma (grid search, bütçeye göre skor, ablasyon,
+  grafikler).
+- Model, 2014B'de hafta 4'te `left_within_4_weeks` için PR-AUC'a göre
+  seçildi: en iyi ham skor C=10 lojistik regresyonken, 4 ayar 0,002
+  içinde birbirine yakın çıktı (3 lojistik + 1 boosting), bu yüzden
+  basitlik kuralı C=0,1'i seçti.
+- **Gerçek bir hata bulundu ve düzeltildi**: ilk kodda "seçilen model"
+  yanlışlıkla C=10'u kullanıyordu (basitlik kuralının seçtiği C=0,1
+  yerine); fark edilip düzeltildi, tüm sayılar yeniden hesaplandı.
+
+**Sonuç (2014B, model-seçim verisi — bu sayılar iyimser, kesin cevap
+sadece 2014J'den gelecek):**
+- Hafta 4'te seçilen model (lojistik, C=0,1) %10 bütçede recall
+  %31,7 — kuralın %13,0'ı ve rastgelenin %10,6'sının çok üzerinde.
+  Fark (model−kural): +18,7 puan [+12,4, +25,0].
+- Hafta 2 ve 12'de (ana hedef) model kuraldan daha iyi ama fark
+  istatistiksel olarak net değil (güven aralığının alt sınırı 0'a
+  dokunuyor). İkincil hedefte (`left`) model her haftada kuralı açıkça
+  geçiyor.
+- **Dürüstçe bildirilen olumsuz bir sonuç**: hafta 12, %5 bütçede
+  modelin recall'ı (%4,8) hem kuraldan (%5,5) hem rastgeleden (%6,2)
+  düşük çıktı — güven aralıkları büyük ölçüde örtüşüyor (sadece ~7
+  gerçek pozitif bekleniyor) ama sayı olduğu gibi raporlandı, gizlenmedi.
+- Assessment özellikleri olmadan recall %31,7'den %18,5'e düşüyor —
+  çok önemliler. `CCC` çıkarılınca sonuç hafifçe iyileşiyor (beklenen,
+  çünkü `CCC` eğitimde hiç yoktu). Permütasyon önemine göre en önemli
+  özellik tam olarak Part A'da düzeltilen `n_due_not_submitted`.
+
+**Sıradaki adım:**
+- Adım 6: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
+
+**Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_

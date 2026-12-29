@@ -26,6 +26,12 @@ ROLE_STYLE = {
     "precision": {"color": "#56B4E9", "linestyle": "-", "marker": "o"},
     "recall": {"color": "#CC79A7", "linestyle": "--", "marker": "s"},
     "base_rate": {"color": "#009E73", "linestyle": ":", "marker": "^"},
+    "rule": {"color": "#E69F00", "linestyle": "-", "marker": "o"},
+    "chosen_model": {"color": "#000000", "linestyle": "-", "marker": "D"},
+    # Gray, not from the Okabe-Ito set, is the conventional way to draw
+    # a chance/baseline reference line without it competing visually
+    # with the real candidates above.
+    "random_reference": {"color": "#999999", "linestyle": ":", "marker": "x"},
 }
 
 

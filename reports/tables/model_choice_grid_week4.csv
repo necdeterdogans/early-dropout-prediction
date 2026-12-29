@@ -1,0 +1,17 @@
+model_type,pr_auc,C,learning_rate,max_leaf_nodes,max_iter
+logistic_regression,0.08950334645570533,0.01,,,
+logistic_regression,0.0938981386770014,0.1,,,
+logistic_regression,0.09426332155528493,1.0,,,
+logistic_regression,0.09495295348494934,10.0,,,
+gradient_boosting,0.0918966959662404,,0.03,5.0,100.0
+gradient_boosting,0.09232179123266257,,0.03,5.0,300.0
+gradient_boosting,0.09355303750626556,,0.03,15.0,100.0
+gradient_boosting,0.09019002566803436,,0.03,15.0,300.0
+gradient_boosting,0.0861423794387762,,0.03,31.0,100.0
+gradient_boosting,0.08172619412119204,,0.03,31.0,300.0
+gradient_boosting,0.08819219658372675,,0.1,5.0,100.0
+gradient_boosting,0.08079565607434168,,0.1,5.0,300.0
+gradient_boosting,0.08716807139202869,,0.1,15.0,100.0
+gradient_boosting,0.08036206072879061,,0.1,15.0,300.0
+gradient_boosting,0.09246746679685075,,0.1,31.0,100.0
+gradient_boosting,0.07539846427706055,,0.1,31.0,300.0

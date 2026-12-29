@@ -22,3 +22,14 @@ style defined in `dropout/style.py`.
    registered yet, unknown leaving date, already gone), down to the
    25,312 included in that week's snapshot, split into the training
    (11,808), model-choice (5,744) and test (7,760) sets.
+5. **recall_by_week** — **2014B, model-choice data.** Recall at a 10%
+   contact budget, by course week (2, 4, 8, 12), for the 14-day rule,
+   the chosen model (logistic regression), and a random reference,
+   with 95% bootstrap intervals; 536 to 586 students flagged per week.
+6. **recall_by_budget_week4** — **2014B, model-choice data.** Recall
+   at 5%/10%/20% contact budgets at week 4, for the same three
+   candidates (288 to 1,149 students flagged).
+7. **calibration_week4** — **2014B, model-choice data.** Predicted
+   vs. observed `left_within_4_weeks` rate for the chosen model at
+   week 4, in 10 equal-count bins over the 5,744 students in that
+   week's model-choice set.

@@ -1,0 +1,4 @@
+variant,pr_auc,recall_at_10pct
+"full_model (chosen type, all features, all modules)",0.0938981386770014,0.31718061674008813
+without_assessment_features,0.06479202935433995,0.18502202643171806
+without_CCC,0.09739560133683943,0.3836805555555556
