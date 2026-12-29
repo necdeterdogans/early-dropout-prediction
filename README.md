@@ -47,9 +47,11 @@ the final answer**, which will come from a single, later look at
 risk, the chosen model (logistic regression) reaches 31.7% recall,
 against 13.0% for the 14-day rule and 10.0% for a random reference.
 A second rule that also uses assessment data (rank by missed work,
-then by idle days) reaches 30.8% — **statistically indistinguishable
-from the model at every week tested (2, 4, 8, 12)** for this target;
-see `reports/tables/` for the secondary target and full intervals.
+then by idle days) reaches 30.8%. Comparing the two: **at week 4 the
+difference is small (0.9 points, 95% interval -0.2 to 3.2); at weeks
+2, 8 and 12 no clear difference was shown, but the intervals are
+wider, so this is not proof that they are equal.** See
+`reports/tables/` for the secondary target and full intervals.
 
 ## How to run it
 

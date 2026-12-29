@@ -19,7 +19,10 @@ PDF_FONT_TYPE = 42  # embed real outlines, not Type 3 bitmap fonts
 # Okabe-Ito color-blind-safe palette. Every role has its own color, line
 # style and marker, so a role stays distinguishable from every other
 # role even in black and white, and even across roles that never share
-# a figure.
+# a figure. All 8 Okabe-Ito colors are already spoken for, so
+# missed_work_rule and random_reference borrow from the IBM and plain
+# gray color-blind-safe conventions instead, picked dark enough to
+# read clearly on white.
 ROLE_STYLE = {
     "stayed": {"color": "#0072B2", "linestyle": "-", "marker": "o"},
     "left_later": {"color": "#D55E00", "linestyle": "--", "marker": "s"},
@@ -27,7 +30,9 @@ ROLE_STYLE = {
     "recall": {"color": "#CC79A7", "linestyle": "--", "marker": "s"},
     "base_rate": {"color": "#009E73", "linestyle": ":", "marker": "^"},
     "rule": {"color": "#E69F00", "linestyle": "-", "marker": "o"},
-    "missed_work_rule": {"color": "#F0E442", "linestyle": "-.", "marker": "v"},
+    # IBM's color-blind-safe palette's purple: dark enough to read on
+    # white, unlike the Okabe-Ito yellow this replaced.
+    "missed_work_rule": {"color": "#785EF0", "linestyle": "-.", "marker": "v"},
     "chosen_model": {"color": "#000000", "linestyle": "-", "marker": "D"},
     # Gray, not from the Okabe-Ito set, is the conventional way to draw
     # a chance/baseline reference line without it competing visually

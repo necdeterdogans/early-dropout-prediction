@@ -436,21 +436,24 @@ sadece 2014J'den gelecek):**
 
 **Önemli bulgu — açıkça söylenmesi istenen soru: missed-work rule
 model kadar iyi mi?**
-- **Ana hedefte (`left_within_4_weeks`) evet, pratikte ayırt
-  edilemiyor.** Seçilen model eksi missed-work rule farkı, 4 haftanın
-  hepsinde istatistiksel olarak sıfırdan ayırt edilemiyor (güven
-  aralıkları sıfırı kapsıyor): hafta 2 +3,0 puan [-0,0; +6,2], hafta 4
-  +0,9 puan [-0,2; +3,2], hafta 8 +2,4 puan [-3,7; +9,3], hafta 12 +5,8
-  puan [-0,7; +13,0]. Recall@%10 sayıları da birbirine yakın: hafta 4
-  model %31,7 — missed-work rule %30,8; hafta 8 model %29,3 —
-  missed-work rule %26,9.
+- **Ana hedefte (`left_within_4_weeks`):** hafta 4'te fark küçük (0,9
+  puan, %95 aralık -0,2 ile +3,2); hafta 2, 8 ve 12'de net bir fark
+  gösterilmedi, ama aralıklar daha geniş, bu yüzden bu ikisinin eşit
+  olduğunun kanıtı değil. Tam sayılar: hafta 2 +3,0 puan [-0,0; +6,2],
+  hafta 4 +0,9 puan [-0,2; +3,2], hafta 8 +2,4 puan [-3,7; +9,3],
+  hafta 12 +5,8 puan [-0,7; +13,0]. Recall@%10 sayıları da birbirine
+  yakın: hafta 4 model %31,7 — missed-work rule %30,8; hafta 8 model
+  %29,3 — missed-work rule %26,9.
 - İkincil hedefte (`left`) model, missed-work rule'u hafta 2, 8 ve
   12'de anlamlı şekilde geçiyor, ama hafta 4'te (tam model seçim
   haftasında) fark yine anlamlı değil.
 - Her iki temel kural da 14 günlük kuraldan çok daha iyi (hafta 4'te
   missed-work rule recall %30,8 — 14 günlük kural %13,0).
 
+**Durum: Adım 5 tamamlandı** (2026-12-29) — onaylandı, `step-5`
+branch'i `main`'e merge edildi. 2014J hâlâ kilitli.
+
 **Sıradaki adım:**
-- Adım 6: henüz planlanmadı, kullanıcıdan prompt bekleniyor.
+- Danışman geri bildirimi, sonra Adım 6 (henüz planlanmadı).
 
 **Öğrendiklerim:** _(kullanıcının cevabı eklenecek)_
