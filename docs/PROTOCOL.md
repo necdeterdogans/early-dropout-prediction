@@ -62,7 +62,17 @@ Main target `left_within_4_weeks`; secondary `left`. Weeks 2, 4, 8, 12
 
 ## 4. Models
 
-14-day rule (built); logistic regression; gradient boosting.
+14-day rule (built, **primary baseline**); logistic regression;
+gradient boosting.
+
+**Secondary baseline — the "missed-work rule":** rank by
+`n_due_not_submitted` (descending), ties broken by `days_idle`
+(descending). Added *after* seeing 2014B results and *before* any
+2014J result (§13), because most of the model's gain over the 14-day
+rule appears to come from assessment data — a fair comparison needs a
+second, simple rule that also uses it. **The 14-day rule stays the
+primary baseline**; the missed-work rule is reported alongside it,
+not in place of it.
 
 **Fixed settings** (chosen before any model is fit or compared):
 
@@ -165,6 +175,10 @@ comparison.
   regression's `log1p`/standardisation/`C` grid; gradient boosting's
   learning rate, leaf, and iteration grid; no class weights or
   resampling) before fitting or comparing any model.
+- **2026-12-29** — Added the missed-work rule (§4) as a secondary
+  baseline, after seeing the first 2014B comparison (the model's gain
+  looked like it came mostly from assessment data) and before any
+  2014J result existed. No model settings were changed.
 
 ## Related files
 
