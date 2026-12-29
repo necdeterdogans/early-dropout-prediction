@@ -31,7 +31,8 @@ MODEL_INPUT_COLUMNS = [
 def build_features(
     students: pd.DataFrame,
     daily_clicks: pd.DataFrame,
-    assessments: pd.DataFrame,
+    submissions: pd.DataFrame,
+    schedule: pd.DataFrame,
     week: int,
 ) -> pd.DataFrame:
     """One row per student and course: the week's snapshot, assessment
@@ -44,7 +45,7 @@ def build_features(
     cutoff = week * DAYS_PER_WEEK
     snapshot = take_snapshot(students, daily_clicks, week)
 
-    features = assessment_features(assessments, cutoff)
+    features = assessment_features(submissions, schedule, snapshot[KEY_COLUMNS], cutoff)
     snapshot = snapshot.merge(features, on=KEY_COLUMNS, how="left")
     snapshot[ASSESSMENT_FEATURE_COLUMNS] = (
         snapshot[ASSESSMENT_FEATURE_COLUMNS].fillna(0).astype("int64")

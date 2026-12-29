@@ -71,3 +71,12 @@ def load_assessments(data_dir: Path) -> pd.DataFrame:
         usecols=["id_assessment", "id_student", "date_submitted", "is_banked"],
     )
     return student_assessment.merge(assessments, on="id_assessment", validate="many_to_one")
+
+
+def load_assessment_schedule(data_dir: Path) -> pd.DataFrame:
+    """The course schedule: one row per assessment, independent of who
+    submitted anything. A student who never submits a due assessment
+    cannot be found in studentAssessment at all, so this is the only
+    way to know an assessment was due for them in the first place.
+    """
+    return pd.read_csv(data_dir / "assessments.csv", na_values=NA_VALUES)

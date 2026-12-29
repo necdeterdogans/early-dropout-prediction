@@ -128,3 +128,20 @@ def test_load_assessments_merges_and_reads_question_mark_as_missing(tmp_path):
 
     assert pd.isna(assessments.loc[0, "date"])
     assert "score" not in assessments.columns
+
+
+def test_load_assessment_schedule_reads_question_mark_as_missing(tmp_path):
+    pd.DataFrame(
+        {
+            "code_module": ["AAA"],
+            "code_presentation": ["2013J"],
+            "id_assessment": [1],
+            "assessment_type": ["Exam"],
+            "date": ["?"],
+            "weight": [100],
+        }
+    ).to_csv(tmp_path / "assessments.csv", index=False)
+
+    schedule = data.load_assessment_schedule(tmp_path)
+
+    assert pd.isna(schedule.loc[0, "date"])
